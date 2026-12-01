@@ -5,12 +5,12 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 final class ModuleScreen extends Screen {
  private final Screen parent;private int tab,offset,selected=-1;private boolean left,right;
- private static final String[][] N={{"Crosshair Editor","Custom Weather","Durability","Kill Effect","Totem Effect","Armor Color","Trails / Echo","Fog / Blur","Motion Blur","Hand Animations","Target ESP"},{"Memory Manager","Optimization","Chunk Optimizer","Chunk Animations"},{"Damager Helper","Mace Helper","Колесо меток","Keybind Manager"}};
+ private static final String[][] N={{"Crosshair Editor","Custom Weather","Durability","Kill Effect","Totem Effect","Armor Color","Trails / Echo","Fog / Blur","Motion Blur","Hand Animations","Target ESP","Снежинки","Фейк ник","Custom Sky","Trajectories"},{"Memory Manager","Optimization","Chunk Optimizer","Chunk Animations"},{"Damager Helper","Mace Helper","Колесо меток","Keybind Manager"}};
  ModuleScreen(Screen p){this(p,0);}
  ModuleScreen(Screen p,int initialTab){super(Text.literal("IceVisuals"));parent=p;tab=initialTab;}
- private boolean on(int i){var s=IceVisualsClient.settings;return tab==0?switch(i){case 0->s.crosshairEditor;case 1->s.weather;case 2->s.armor;default->false;}:tab==1?(i==0&&s.memoryManager||i==1&&s.optimization): i==0?s.damagerHelper:i==1&&s.maceHelper;}
- private boolean available(int i){return tab==0?i<3:tab==1?i<2:i<2;}
- private void toggle(int i){var s=IceVisualsClient.settings;if(tab==0){switch(i){case 0->s.crosshairEditor=!s.crosshairEditor;case 1->client.setScreen(new WeatherScreen(this));case 2->s.armor=!s.armor;}}else if(tab==1){if(i==0)s.memoryManager=!s.memoryManager;else if(i==1){s.optimization=!s.optimization;OptimizationProfile.apply(client,s);}}else{if(i==0)s.damagerHelper=!s.damagerHelper;if(i==1)s.maceHelper=!s.maceHelper;}s.save();}
+ private boolean on(int i){var s=IceVisualsClient.settings;return tab==0?switch(i){case 0->s.crosshairEditor;case 1->s.weather;case 2->s.armor;case 11->s.snow;case 12->s.fakeName;case 13->s.customSky;case 14->s.trajectories;default->false;}:tab==1?(i==0&&s.memoryManager||i==1&&s.optimization): i==0?s.damagerHelper:i==1&&s.maceHelper;}
+ private boolean available(int i){return tab==0?(i<3||i>=11):tab==1?i<2:i<2;}
+ private void toggle(int i){var s=IceVisualsClient.settings;if(tab==0){switch(i){case 0->s.crosshairEditor=!s.crosshairEditor;case 1->client.setScreen(new WeatherScreen(this));case 2->s.armor=!s.armor;case 11->s.snow=!s.snow;case 12->client.setScreen(new NickScreen(this));case 13->s.customSky=!s.customSky;case 14->s.trajectories=!s.trajectories;}}else if(tab==1){if(i==0)s.memoryManager=!s.memoryManager;else if(i==1){s.optimization=!s.optimization;OptimizationProfile.apply(client,s);}}else{if(i==0)s.damagerHelper=!s.damagerHelper;if(i==1)s.maceHelper=!s.maceHelper;}s.save();}
  private boolean hit(int mx,int my,int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
  private boolean btn(DrawContext c,String t,int x,int y,int w,int mx,int my,boolean click){FrostShape.round(c,x,y,w,20,5,0xFFFFFFFF);c.drawText(textRenderer,t,x+5,y+6,0xFF23394B,false);return click&&hit(mx,my,x,y,w,20);}
  @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){offset=Math.max(0,Math.min(Math.max(0,N[tab].length-4),offset-(int)Math.signum(vertical)));return true;}
