@@ -69,3 +69,6 @@ ArmorHUD — собственная броня и руки; TargetHUD — имя
 
 ## 1.0.5
 Единые переключатели боевых модулей. MusicHUD экспериментально получает обложку из Windows GSMTC. Discord RPC: в config/icevisuals.json укажите discordApplicationId приложения Discord, загрузите в него логотип с ключом icevisuals (discordImageKey). Статус: «Играет с IceVisuals», кнопка Telegram: https://t.me/IceVisualsIV. Без ID RPC не запускается. Требуется настольный Discord на Windows. Проверка в игре не выполнена.
+
+### Исправление перемещения чата и Scoreboard
+Уточнены сигнатуры Mixin для Minecraft 1.21.11. В редакторе HUD чат и Scoreboard получают приоритет захвата при пересечении панелей. Проверка в игре требуется.
