@@ -38,8 +38,11 @@
 - **Update** — проверка стабильных GitHub Releases, уведомление о новой версии и описание изменений. Автоматической установки нет.
 - **Discord RPC** — экспериментальный статус «Играет с IceVisuals», логотип и кнопка Telegram. Для работы в настольном Discord на Windows необходимо указать `discordApplicationId` и загрузить изображение с ключом `icevisuals` (`discordImageKey`).
 
+- **Kill Effect** — экранная анимация при смерти недавно наблюдаемой цели, без подтверждения авторства убийства.
+- **Totem Effect** — пять экранных стилей при получении статуса активации тотема.
+
 ### В разработке
-Kill Effect, Totem Effect (5 стилей), Armor Color, Trails / Echo, Fog / Blur, Motion Blur, Hand Animations, Target ESP, полноценный Block Overlay, Keybind Manager, колесо меток, Chunk Optimizer, Chunk Animations и автоматический анализ ПК. Прирост FPS не измерен.
+ Armor Color, Trails / Echo, Fog / Blur, Motion Blur, Hand Animations, Target ESP, полноценный Block Overlay, Keybind Manager, колесо меток, Chunk Optimizer, Chunk Animations и автоматический анализ ПК. Прирост FPS не измерен.
 
 ## Управление
 
