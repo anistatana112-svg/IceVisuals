@@ -30,7 +30,7 @@
 - **PvP-сейв** — экспериментальное подтверждение выхода с сервера; не гарантирует сохранение инвентаря.
 - **Damager Helper** — здоровье наблюдаемой цели.
 - **Mace Helper** — индикатор скорости падения с булавой.
-- **Optimization** — ручной выбор дальности прорисовки.
+- **Optimization** — ЛКМ включает или выключает профиль дальности прорисовки, ПКМ выбирает 6, 10 или 14 чанков. При отключении восстанавливается предыдущая дальность.
 - **Memory Manager** — мониторинг использования памяти JVM.
 
 ### Интерфейс и интеграции
@@ -39,7 +39,7 @@
 - **Discord RPC** — экспериментальный статус «Играет с IceVisuals», логотип и кнопка Telegram. Для работы в настольном Discord на Windows необходимо указать `discordApplicationId` и загрузить изображение с ключом `icevisuals` (`discordImageKey`).
 
 ### В разработке
-Kill Effect, Totem Effect (5 стилей), Armor Color, Trails / Echo, Fog / Blur, Motion Blur, Hand Animations, Target ESP, полноценный Block Overlay, Keybind Manager, колесо меток, Chunk Optimizer и автоматический анализ ПК. Прирост FPS не измерен.
+Kill Effect, Totem Effect (5 стилей), Armor Color, Trails / Echo, Fog / Blur, Motion Blur, Hand Animations, Target ESP, полноценный Block Overlay, Keybind Manager, колесо меток, Chunk Optimizer, Chunk Animations и автоматический анализ ПК. Прирост FPS не измерен.
 
 ## Управление
 

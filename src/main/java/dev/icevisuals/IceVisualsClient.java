@@ -40,6 +40,7 @@ public final class IceVisualsClient implements ClientModInitializer {
                 })));
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            OptimizationProfile.tick(client,settings);
             CombatEffects.tick(client,settings);
             DiscordPresence.tick(settings,client.player!=null);
             boolean down = GLFW.glfwGetKey(client.getWindow().getHandle(),

@@ -11,6 +11,7 @@ public final class IceSettings {
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("icevisuals.json");
     public boolean watermark = true;
+    public boolean optimization=false; public int optimizationDistance=8;
  public boolean crosshairEditor=false,memoryManager=false,maceHelper=false,damagerHelper=false; public int crosshairSize=5,crosshairGap=3,crosshairColor=0xFF9CE8FF;
     public String discordApplicationId=""; public String discordImageKey="icevisuals"; public boolean discordRpc=true;
     public java.util.Map<String,int[]> positions=new java.util.HashMap<>();
