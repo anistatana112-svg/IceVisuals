@@ -65,6 +65,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         int sw = mc.getWindow().getScaledWidth();
         ExtraVisuals.render(ctx, mc, settings);
         CombatEffects.render(ctx,mc,settings);
+        UtilityModules.render(ctx,mc,settings);
         NewVisuals.render(ctx,mc,settings);
         if (settings.watermark) {
             String clock = LocalTime.now().format(CLOCK);
