@@ -10,7 +10,7 @@ final class TargetPanel {
  static void draw(DrawContext c,MinecraftClient m,PlayerEntity p,int x,int y){
  int ice=0xFF9CE8FF;FrostShape.round(c,x,y,176,82,8,0xDF101E30);
  var entry=m.getNetworkHandler()==null?null:m.getNetworkHandler().getPlayerListEntry(p.getUuid());
- if(entry!=null)PlayerSkinDrawer.draw(c,entry.getSkinTextures().body().texturePath(),x+6,y+6,24);
+ if(entry!=null)PlayerSkinDrawer.draw(c,entry.getSkinTextures(),x+6,y+6,24);
  c.drawText(m.textRenderer,m.textRenderer.trimToWidth(p.getName().getString(),132),x+36,y+6,ice,true);
  c.drawText(m.textRenderer,String.format(java.util.Locale.ROOT,"%.1f / %.1f HP",p.getHealth(),p.getMaxHealth()),x+36,y+17,0xFFE1F6FF,false);
  c.fill(x+36,y+28,x+168,y+31,0xFF344A60);c.fill(x+36,y+28,x+36+Math.round(132*Math.max(0,Math.min(1,p.getHealth()/p.getMaxHealth()))),y+31,ice);
