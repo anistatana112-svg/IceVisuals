@@ -1,0 +1,14 @@
+package dev.icevisuals.mixin;
+import dev.icevisuals.IceVisualsClient;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.hud.PlayerListHud;
+import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.text.Text;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+@Mixin(PlayerListHud.class)
+public class TabMixin {
+ @Inject(method="getPlayerName",at=@At("RETURN"),cancellable=true,require=0)
+ private void ice$name(PlayerListEntry e,CallbackInfoReturnable<Text> cir){var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;if(s!=null&&s.fakeName&&m.player!=null&&e.getProfile().id().equals(m.player.getUuid()))cir.setReturnValue(Text.literal(s.nickname));}
+}

@@ -1,0 +1,1 @@
+{"required":false,"package":"dev.icevisuals.mixin","compatibilityLevel":"JAVA_21","client":["TabMixin","ChatMixin","ScoreMixin"],"injectors":{"defaultRequire":0}}

@@ -11,6 +11,9 @@ public final class IceSettings {
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("icevisuals.json");
     public boolean watermark = true;
+    public java.util.Map<String,int[]> positions=new java.util.HashMap<>();
+    public boolean damageNumbers=true,hitParticles=true,criticalEffect=true,autumn=false,weather=false,blockOverlay=false,hitboxHelpers=false,pvpSave=true;
+    public int particleSize=3,particleLife=500,weatherMode=0;
     public boolean customSky=false, music=false, trajectories=true;
     public int hudX=0,hudY=0; public float hudScale=1f;
     public boolean armor=true, target=true, cooldown=true, snow=true, fakeName=false;

@@ -1,0 +1,13 @@
+package dev.icevisuals;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
+final class LayoutScreen extends Screen {
+ private final Screen parent;private int drag=-1,dx,dy;private boolean was;
+ private static final String[] N={"Watermark","Armor","Target","Cooldown","Music","Chat","Scoreboard"};
+ private static final int[] W={210,55,125,107,180,150,100},H={26,140,34,110,48,65,75};
+ LayoutScreen(Screen p){super(Text.literal("Редактор HUD"));parent=p;}
+ @Override public void render(DrawContext c,int mx,int my,float delta){boolean down=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),0)==GLFW.GLFW_PRESS;int[] xs={width/2-105,8,width/2+25,width-115,8,4,width-104},ys={7,height/2-65,height/2+15,height/2+30,38,height-105,height/2-40};c.fill(0,0,width,height,0x440B2030);for(int i=0;i<N.length;i++){int x=HudLayout.x(N[i],xs[i]),y=HudLayout.y(N[i],ys[i]);if(down&&!was&&drag<0&&mx>=x&&mx<x+W[i]&&my>=y&&my<y+H[i]){drag=i;dx=mx-x;dy=my-y;}if(down&&drag==i){x=Math.max(0,Math.min(width-W[i],mx-dx));y=Math.max(0,Math.min(height-H[i],my-dy));HudLayout.set(N[i],x,y);}FrostShape.round(c,x,y,W[i],H[i],5,0x99528CC4);c.drawText(textRenderer,N[i],x+4,y+4,0xFFFFFFFF,true);}if(!down&&was){drag=-1;IceVisualsClient.settings.save();}was=down;c.drawText(textRenderer,"Перетащи панели • Esc — назад",width/2-80,height-12,0xFFFFFFFF,true);}
+ @Override public void close(){IceVisualsClient.settings.save();client.setScreen(parent);}
+}

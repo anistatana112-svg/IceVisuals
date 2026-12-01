@@ -40,6 +40,7 @@ public final class IceVisualsClient implements ClientModInitializer {
                 })));
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            CombatEffects.tick(client,settings);
             boolean down = GLFW.glfwGetKey(client.getWindow().getHandle(),
                 GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
             if (down && !rightShiftDown) {
@@ -62,6 +63,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         if (mc.player == null || mc.options.hudHidden) return;
         int sw = mc.getWindow().getScaledWidth();
         ExtraVisuals.render(ctx, mc, settings);
+        CombatEffects.render(ctx,mc,settings);
         NewVisuals.render(ctx,mc,settings);
         if (settings.watermark) {
             String clock = LocalTime.now().format(CLOCK);
@@ -74,7 +76,7 @@ public final class IceVisualsClient implements ClientModInitializer {
             String label = "IceVisuals";
             String stats = clock + "  |  " + fps + " FPS  |  " + ping + " ms";
             int width = 28 + mc.textRenderer.getWidth(label) + 10 + mc.textRenderer.getWidth(stats) + 14;
-            int x = (sw - width) / 2, y = 7;
+            int x = HudLayout.x("Watermark",(sw-width)/2), y = HudLayout.y("Watermark",7);
             FrostShape.round(ctx,x,y,width,26,13,0xDF101E30);
             FrostShape.snow(ctx,x+13,y+13);
             ctx.drawText(mc.textRenderer, label, x + 25, y + 9, ICE, true);
