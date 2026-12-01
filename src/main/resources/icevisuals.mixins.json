@@ -7,7 +7,6 @@
     "ChatMixin",
     "ScoreMixin",
     "PauseMixin",
-    "PauseInvoker",
     "TotemMixin"
   ],
   "injectors": {
