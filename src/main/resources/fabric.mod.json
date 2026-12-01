@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "icevisuals",
+  "version": "${version}",
+  "name": "IceVisuals",
+  "description": "Winter-themed visuals with ice watermark and GitHub Releases update checker.",
+  "authors": [
+    "IceVisuals contributors"
+  ],
+  "environment": "client",
+  "icon": "assets/icevisuals/icon.png",
+  "entrypoints": {
+    "client": [
+      "dev.icevisuals.IceVisualsClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

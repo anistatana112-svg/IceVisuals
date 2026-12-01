@@ -1,0 +1,96 @@
+package dev.icevisuals;
+
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+public final class IceVisualsClient implements ClientModInitializer {
+    public static final Identifier LOGO = Identifier.of("icevisuals", "textures/gui/logo.png");
+    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
+    private static final int LIGHT = 0xFFE1F6FF;
+    private static final int ICE = 0xFF9CE8FF;
+
+    public static IceSettings settings;
+    public static UpdateChecker updates;
+    private boolean rightShiftDown;
+
+    @Override public void onInitializeClient() {
+        settings = IceSettings.load();
+        updates = new UpdateChecker();
+        updates.check();
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            dispatcher.register(ClientCommandManager.literal("icevisuals")
+                .executes(c -> { open(IceVisualsScreen.Tab.VISUALS); return 1; })
+                .then(ClientCommandManager.literal("update")
+                    .executes(c -> { open(IceVisualsScreen.Tab.UPDATE); return 1; }))
+                .then(ClientCommandManager.literal("check").executes(c -> {
+                    updates.check();
+                    open(IceVisualsScreen.Tab.UPDATE);
+                    return 1;
+                })));
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            boolean down = GLFW.glfwGetKey(client.getWindow().getHandle(),
+                GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+            if (down && !rightShiftDown) {
+                if (client.currentScreen instanceof IceVisualsScreen screen) client.setScreen(screen.parentScreen());
+                else if (client.currentScreen == null) client.setScreen(new IceVisualsScreen(null, updates, IceVisualsScreen.Tab.VISUALS));
+            }
+            rightShiftDown = down;
+        });
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
+            Identifier.of("icevisuals", "watermark"), (context, tick) -> renderWatermark(context));
+    }
+
+    private static void open(IceVisualsScreen.Tab tab) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        client.execute(() -> client.setScreen(new IceVisualsScreen(null, updates, tab)));
+    }
+
+    private static void renderWatermark(DrawContext ctx) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || mc.options.hudHidden) return;
+        int sw = mc.getWindow().getScaledWidth();
+        if (settings.watermark) {
+            String clock = LocalTime.now().format(CLOCK);
+            int fps = MinecraftClient.getCurrentFps();
+            String ping = "?";
+            if (mc.getNetworkHandler() != null) {
+                var info = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+                if (info != null) ping = Integer.toString(info.getLatency());
+            }
+            String label = "IceVisuals";
+            String stats = clock + "  |  " + fps + " FPS  |  " + ping + " ms";
+            int width = 28 + mc.textRenderer.getWidth(label) + 10 + mc.textRenderer.getWidth(stats) + 14;
+            int x = (sw - width) / 2, y = 7;
+            ctx.fill(x, y, x + width, y + 26, 0xDF101E30);
+            ctx.fill(x + 2, y + 2, x + width - 2, y + 3, 0xAA9CE8FF);
+            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, x + 5, y + 5, 0f, 0f, 16, 16, 48, 48);
+            ctx.drawText(mc.textRenderer, label, x + 25, y + 9, ICE, true);
+            int sx = x + 25 + mc.textRenderer.getWidth(label) + 10;
+            ctx.fill(sx - 5, y + 7, sx - 4, y + 19, 0xFF52718C);
+            ctx.drawText(mc.textRenderer, stats, sx, y + 9, LIGHT, false);
+        }
+
+        if (settings.updateNotifications && updates.state() == UpdateChecker.State.NEW_VERSION) {
+            String line1 = "Вышло обновление! Пора обновиться.";
+            String line2 = "IceVisuals " + updates.release().version() + "  —  /icevisuals update";
+            int w = Math.max(mc.textRenderer.getWidth(line1), mc.textRenderer.getWidth(line2)) + 20;
+            int x = sw - w - 9, y = settings.watermark ? 44 : 8;
+            ctx.fill(x, y, x + w, y + 34, 0xE2152437);
+            ctx.fill(x, y, x + 2, y + 34, ICE);
+            ctx.drawText(mc.textRenderer, line1, x + 9, y + 7, ICE, true);
+            ctx.drawText(mc.textRenderer, line2, x + 9, y + 20, LIGHT, false);
+        }
+    }
+}
