@@ -11,6 +11,8 @@ public final class IceSettings {
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("icevisuals.json");
     public boolean watermark = true;
+    public boolean customSky=false, music=false, trajectories=true;
+    public int hudX=0,hudY=0; public float hudScale=1f;
     public boolean armor=true, target=true, cooldown=true, snow=true, fakeName=false;
     public String nickname="IcePlayer";
     public boolean updateNotifications = true;

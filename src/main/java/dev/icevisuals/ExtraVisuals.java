@@ -9,10 +9,12 @@ final class ExtraVisuals {
  static void toggle(IceSettings s,int n){switch(n){case 0->s.armor=!s.armor;case 1->s.target=!s.target;case 2->s.cooldown=!s.cooldown;case 3->s.snow=!s.snow;default->s.fakeName=!s.fakeName;}s.save();}
  static void render(DrawContext c,MinecraftClient m,IceSettings s){
  if(m.player==null||m.world==null)return;
- int w=m.getWindow().getScaledWidth(),h=m.getWindow().getScaledHeight();var p=m.player;int ice=0xFF9CE8FF;
+ var matrix=c.getMatrices();matrix.pushMatrix();matrix.translate(s.hudX,s.hudY);matrix.scale(s.hudScale,s.hudScale);
+ try { int w=m.getWindow().getScaledWidth(),h=m.getWindow().getScaledHeight();var p=m.player;int ice=0xFF9CE8FF;
  if(s.snow){long t=System.currentTimeMillis();for(int i=0;i<28;i++){int x=Math.floorMod(i*137+(int)(t/180),Math.max(1,w));int y=Math.floorMod(i*83+(int)(t/45),Math.max(1,h));c.fill(x,y,x+1+(i%2),y+1+(i%2),0x889CE8FF);}}
  if(s.armor){int x=8,y=h/2-65;c.fill(x,y,x+55,y+140,0xD0101E30);c.fill(x,y,x+2,y+140,ice);c.drawText(m.textRenderer,s.fakeName?s.nickname:"Armor",x+5,y+4,ice,false);int min=101;int i=0;for(var slot:new EquipmentSlot[]{EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET}){var st=p.getEquippedStack(slot);int yy=y+16+i++*20;c.drawItem(st,x+5,yy);if(st.isDamageable()&&st.getMaxDamage()>0){int pct=Math.round(100f*(1f-(float)st.getDamage()/st.getMaxDamage()));min=Math.min(min,pct);c.drawText(m.textRenderer,pct+"%",x+23,yy+4,pct<=10?0xFFFF5555:ice,false);}}c.drawItem(p.getMainHandStack(),x+5,y+98);c.drawItem(p.getOffHandStack(),x+5,y+118);if(min<=10)c.drawText(m.textRenderer,"Прочность брони "+min+"%!",w/2-55,h/2-40,0xFFFF5555,false);}
  if(s.target&&m.crosshairTarget instanceof EntityHitResult hit&&hit.getEntity() instanceof PlayerEntity target){int x=w/2+25,y=h/2+15;c.fill(x,y,x+125,y+34,0xD0101E30);c.drawText(m.textRenderer,target.getName().getString(),x+5,y+5,ice,true);c.fill(x+5,y+20,x+120,y+25,0xFF344A60);c.fill(x+5,y+20,x+5+Math.round(115*Math.min(1,target.getHealth()/target.getMaxHealth())),y+25,ice);}
  if(s.cooldown){var cd=p.getItemCooldownManager();var inv=p.getInventory();var seen=new java.util.HashSet<Object>();int row=0;for(int i=0;i<inv.size()&&row<5;i++){var st=inv.getStack(i);if(st.isEmpty()||!cd.isCoolingDown(st)||!seen.add(cd.getGroup(st)))continue;int x=w-115,y=h/2+30+row++*22;float f=cd.getCooldownProgress(st,0f);c.fill(x,y,x+107,y+20,0xD0101E30);c.drawItem(st,x+2,y+2);c.drawText(m.textRenderer,Math.round(f*100)+"%",x+22,y+3,ice,false);c.fill(x+22,y+14,x+22+Math.round(80*f),y+17,ice);}}
+ } finally {matrix.popMatrix();}
  }
 }

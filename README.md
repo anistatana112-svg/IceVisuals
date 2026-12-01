@@ -4,7 +4,7 @@
 
 ![Логотип IceVisuals](src/main/resources/assets/icevisuals/icon.png)
 
-## Возможности v1.0.0
+## Возможности v1.0.1
 - **Watermark:** ледяной логотип IceVisuals, часы, FPS и пинг — компактная полупрозрачная панель вверху экрана.
 - **ClickGUI:** `Right Shift` или клиентская команда `/icevisuals`. Вкладки **Visuals** и **Update**.
 - **Visuals:** переключение Watermark и уведомлений об обновлениях с сохранением в `config/icevisuals.json`.
@@ -46,11 +46,14 @@
 - Loom: `1.14-SNAPSHOT`
 
 Команда: `gradle --no-daemon build`.
-Результат: `build/libs/IceVisuals-1.0.0.jar`.
+Результат: `build/libs/IceVisuals-1.0.1.jar`.
 GitHub Actions автоматически собирает JAR в артефакт запуска.
 
 ## Дополнительные модули
 ArmorHUD — собственная броня и руки; TargetHUD — имя и здоровье игрока под прицелом; CooldownHUD — активные КД в инвентаре; SnowParticles — экранные снежинки; FakeName — псевдоним в личной панели (не меняет ник на сервере). Переключатели доступны в Visuals.
 
-## Планы
-CustomSky, музыкальный контроллер, Trajectories и HUD Editor — **будущие функции, не включённые в v1.0.0**.
+## Extras (1.0.1)
+- CustomSky: экспериментальный экранный зимний градиент, не замена текстуры неба мира.
+- Music HUD: системные клавиши предыдущего/следующего трека и паузы Windows через PowerShell; метаданные и обложки пока не подключены.
+- Trajectories: приблизительная дальность попадания стрелы по блокам.
+- HUD Editor: кнопки перемещения и масштаба общей группы ArmorHUD, TargetHUD, CooldownHUD и снежинок. Независимое перетаскивание пока не реализовано.
