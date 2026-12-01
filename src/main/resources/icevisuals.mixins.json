@@ -1,1 +1,15 @@
-{"required":false,"package":"dev.icevisuals.mixin","compatibilityLevel":"JAVA_21","client":["TabMixin","ChatMixin","ScoreMixin"],"injectors":{"defaultRequire":0}}
+{
+  "required": false,
+  "package": "dev.icevisuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "TabMixin",
+    "ChatMixin",
+    "ScoreMixin",
+    "PauseMixin",
+    "PauseInvoker"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
