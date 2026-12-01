@@ -41,6 +41,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             CombatEffects.tick(client,settings);
+            DiscordPresence.tick(settings,client.player!=null);
             boolean down = GLFW.glfwGetKey(client.getWindow().getHandle(),
                 GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
             if (down && !rightShiftDown) {
