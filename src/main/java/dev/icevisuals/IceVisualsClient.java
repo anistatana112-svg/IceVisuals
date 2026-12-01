@@ -61,9 +61,10 @@ public final class IceVisualsClient implements ClientModInitializer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.options.hudHidden) return;
         int sw = mc.getWindow().getScaledWidth();
+        ExtraVisuals.render(ctx, mc, settings);
         if (settings.watermark) {
             String clock = LocalTime.now().format(CLOCK);
-            int fps = MinecraftClient.getCurrentFps();
+            int fps = mc.getCurrentFps();
             String ping = "?";
             if (mc.getNetworkHandler() != null) {
                 var info = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());

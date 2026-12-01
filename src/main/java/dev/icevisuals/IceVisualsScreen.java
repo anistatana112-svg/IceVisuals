@@ -46,6 +46,8 @@ public final class IceVisualsScreen extends Screen {
                     IceVisualsClient.settings.save();
                     b.setMessage(Text.literal("Update alerts: " + (IceVisualsClient.settings.updateNotifications ? "ON" : "OFF")));
                 }).dimensions(left + 180, top + 100, 150, 20).build());
+            String[] names={"ArmorHUD","TargetHUD","CooldownHUD","SnowParticles","FakeName"};
+            for(int i=0;i<names.length;i++){final int n=i;addDrawableChild(ButtonWidget.builder(Text.literal(names[i]+": "+(ExtraVisuals.enabled(IceVisualsClient.settings,n)?"ON":"OFF")),b->{ExtraVisuals.toggle(IceVisualsClient.settings,n);b.setMessage(Text.literal(names[n]+": "+(ExtraVisuals.enabled(IceVisualsClient.settings,n)?"ON":"OFF")));}).dimensions(left+18+(i%2)*155,top+128+(i/2)*22,145,20).build());}
         } else {
             addDrawableChild(ButtonWidget.builder(Text.literal("Проверить обновления"), b ->
                 updates.check()).dimensions(left + 16, top + 205, 151, 20).build());
@@ -74,9 +76,6 @@ public final class IceVisualsScreen extends Screen {
 
         if (tab == Tab.VISUALS) {
             ctx.drawText(textRenderer, "Ледяное оформление Minecraft", left + 18, top + 77, 0xFFE1F6FF, false);
-            ctx.drawText(textRenderer, "Watermark: часы, FPS, пинг и снежная эмблема", left + 18, top + 140, 0xFFB5D7E7, false);
-            ctx.drawText(textRenderer, "Right Shift — открыть или закрыть ClickGUI", left + 18, top + 156, 0xFFB5D7E7, false);
-            ctx.drawText(textRenderer, "Раздел Update получает изменения прямо из Releases.", left + 18, top + 176, 0xFF9CE8FF, false);
         } else {
             ctx.drawText(textRenderer, "Установленная версия: " + updates.currentVersion(),
                 left + 18, top + 72, 0xFFE1F6FF, false);

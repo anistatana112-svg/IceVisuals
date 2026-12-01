@@ -49,5 +49,8 @@
 Результат: `build/libs/IceVisuals-1.0.0.jar`.
 GitHub Actions автоматически собирает JAR в артефакт запуска.
 
+## Дополнительные модули
+ArmorHUD — собственная броня и руки; TargetHUD — имя и здоровье игрока под прицелом; CooldownHUD — активные КД в инвентаре; SnowParticles — экранные снежинки; FakeName — псевдоним в личной панели (не меняет ник на сервере). Переключатели доступны в Visuals.
+
 ## Планы
-CustomSky, снежные частицы, FakeName, музыкальный контроллер, TargetHUD, ArmorHUD, CooldownHUD, Trajectories и HUD Editor — **будущие функции, не включённые в v1.0.0**.
+CustomSky, музыкальный контроллер, Trajectories и HUD Editor — **будущие функции, не включённые в v1.0.0**.
