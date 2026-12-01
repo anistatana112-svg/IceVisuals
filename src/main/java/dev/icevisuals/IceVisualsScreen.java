@@ -22,8 +22,8 @@ public final class IceVisualsScreen extends Screen {
  @Override public void render(DrawContext c,int mx,int my,float delta){
  boolean l=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),0)==GLFW.GLFW_PRESS,r=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),1)==GLFW.GLFW_PRESS;boolean click=l&&!leftDown,rc=r&&!rightDown;leftDown=l;rightDown=r;
  int w=Math.min(370,width-16),h=Math.min(224,height-12),x=(width-w)/2,y=(height-h)/2;int ink=0xFF23394B,blue=0xFF397EBA;
- c.fill(0,0,width,height,0x330D2438);round(c,x,y,w,h,9,0xF5F5FAFD);
- label(c,"IceVisuals",x+12,y+10,blue);label(c,updates.currentVersion(),x+12,y+23,0xFF718899);
+ c.fill(0,0,width,height,0x330D2438);round(c,x,y,w,h,9,0xFFF0F7FC);
+ FrostShape.snow(c,x+17,y+14);label(c,"IceVisuals",x+29,y+10,blue);label(c,updates.currentVersion(),x+12,y+23,0xFF718899);
  if(button(c,"×",x+w-27,y+5,19,mx,my,click)){close();return;}
  String[] tabs={"HUD","Визуалы","Update"};Tab[] values={Tab.VISUALS,Tab.EXTRAS,Tab.UPDATE};int tw=(w-24)/3;
  for(int i=0;i<3;i++){int tx=x+12+i*tw;if(button(c,tabs[i],tx,y+36,tw-3,mx,my,click)){tab=values[i];selected=-1;}if(tab==values[i])c.fill(tx+5,y+54,tx+tw-8,y+56,blue);}

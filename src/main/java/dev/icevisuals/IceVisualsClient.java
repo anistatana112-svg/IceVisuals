@@ -75,9 +75,8 @@ public final class IceVisualsClient implements ClientModInitializer {
             String stats = clock + "  |  " + fps + " FPS  |  " + ping + " ms";
             int width = 28 + mc.textRenderer.getWidth(label) + 10 + mc.textRenderer.getWidth(stats) + 14;
             int x = (sw - width) / 2, y = 7;
-            ctx.fill(x, y, x + width, y + 26, 0xDF101E30);
-            ctx.fill(x + 2, y + 2, x + width - 2, y + 3, 0xAA9CE8FF);
-            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, LOGO, x + 5, y + 5, 0f, 0f, 16, 16, 48, 48);
+            FrostShape.round(ctx,x,y,width,26,13,0xDF101E30);
+            FrostShape.snow(ctx,x+13,y+13);
             ctx.drawText(mc.textRenderer, label, x + 25, y + 9, ICE, true);
             int sx = x + 25 + mc.textRenderer.getWidth(label) + 10;
             ctx.fill(sx - 5, y + 7, sx - 4, y + 19, 0xFF52718C);
