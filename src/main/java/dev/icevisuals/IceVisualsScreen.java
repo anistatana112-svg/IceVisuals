@@ -24,10 +24,10 @@ public final class IceVisualsScreen extends Screen {
  int w=Math.min(370,width-16),h=Math.min(224,height-12),x=(width-w)/2,y=(height-h)/2;int ink=0xFF23394B,blue=0xFF397EBA;
  c.fill(0,0,width,height,0x330D2438);round(c,x,y,w,h,9,0xFFF0F7FC);
  FrostShape.snow(c,x+17,y+14);label(c,"IceVisuals",x+29,y+10,blue);label(c,updates.currentVersion(),x+12,y+23,0xFF718899);
- if(button(c,"+",x+w-52,y+5,19,mx,my,click)){client.setScreen(new ModuleScreen(this));return;}
+ 
  if(button(c,"×",x+w-27,y+5,19,mx,my,click)){close();return;}
- String[] tabs={"HUD","Визуалы","Бой","Update"};Tab[] values={Tab.VISUALS,Tab.EXTRAS,Tab.COMBAT,Tab.UPDATE};int tw=(w-24)/4;
- for(int i=0;i<4;i++){int tx=x+12+i*tw;if(button(c,tabs[i],tx,y+36,tw-3,mx,my,click)){tab=values[i];selected=-1;}if(tab==values[i])c.fill(tx+5,y+54,tx+tw-8,y+56,blue);}
+ String[] tabs={"HUD","Визуалы","Бой","Оптим.","Игровые","Update"};Tab[] values={Tab.VISUALS,Tab.EXTRAS,Tab.COMBAT,Tab.EXTRAS,Tab.EXTRAS,Tab.UPDATE};int tw=(w-24)/6;
+ for(int i=0;i<6;i++){int tx=x+12+i*tw;if(button(c,tabs[i],tx,y+36,tw-3,mx,my,click)){if(i==3||i==4){client.setScreen(new ModuleScreen(this,i-2));return;}tab=values[i];selected=-1;}if(i!=3&&i!=4&&tab==values[i])c.fill(tx+5,y+54,tx+tw-8,y+56,blue);}
  if(tab==Tab.COMBAT){CombatEffects.menu(c,textRenderer,x,y,w,mx,my,click);return;}
  if(tab==Tab.UPDATE){label(c,"Версия: "+updates.currentVersion(),x+12,y+65,ink);String status=switch(updates.state()){case NEW_VERSION->"Вышло обновление! Пора обновиться.";case CURRENT->"Установлена актуальная версия.";case NO_RELEASES->"Релизов пока нет.";case ERROR->updates.errorMessage();default->"Проверка обновлений...";};label(c,status,x+12,y+79,blue);var rel=updates.release();if(rel!=null){label(c,"Что изменилось:",x+12,y+93,ink);int yy=y+106;for(OrderedText line:textRenderer.wrapLines(Text.literal(rel.changes()),w-24)){if(yy>y+h-34)break;c.drawText(textRenderer,line,x+12,yy,ink,false);yy+=10;}}if(button(c,"Проверить",x+12,y+h-25,100,mx,my,click))updates.check();if(button(c,"GitHub Releases",x+118,y+h-25,112,mx,my,click))Util.getOperatingSystem().open(rel==null?UpdateChecker.RELEASES_URL:rel.url());return;}
  if(selected>=0){int i=selected;label(c,N[i]+" — настройки",x+12,y+65,blue);int yy=y+80;for(OrderedText line:textRenderer.wrapLines(Text.literal(D[i]),w-24)){c.drawText(textRenderer,line,x+12,yy,ink,false);yy+=11;}if(button(c,on(i)?"Выключить":"Включить",x+12,y+105,105,mx,my,click))toggle(i);
@@ -36,6 +36,7 @@ public final class IceVisualsScreen extends Screen {
  if(button(c,"Назад к модулям",x+12,y+h-25,130,mx,my,click))selected=-1;return;}
  int[] ids=tab==Tab.VISUALS?new int[]{0,1,2,3,8,9}:new int[]{4,5,6,7};int cw=(w-30)/2;String hint="ЛКМ — переключить • ПКМ — настройки";
  for(int j=0;j<ids.length;j++){int i=ids[j],xx=x+12+(j%2)*(cw+6),yy=y+65+(j/2)*29;boolean hover=hit(mx,my,xx,yy,cw,24);round(c,xx,yy,cw,24,5,hover?0xFFDDEDF7:0xFFFFFFFF);label(c,N[i],xx+7,yy+8,ink);int sx=xx+cw-29;round(c,sx,yy+6,23,12,6,on(i)?0xFF559BDA:0xFF687681);round(c,sx+(on(i)?12:1),yy+7,10,10,5,0xFFFFFFFF);if(hover){hint=D[i];if(click){if(i==5){client.setScreen(new NickScreen(this));return;}toggle(i);}if(rc)selected=i;}}
+ if(tab==Tab.EXTRAS&&button(c,"Все визуалы",x+135,y+h-52,105,mx,my,click)){client.setScreen(new ModuleScreen(this,0));return;}
  if(button(c,"Редактор HUD",x+12,y+h-52,115,mx,my,click)){client.setScreen(new LayoutScreen(this));return;}
  int yy=y+h-29;for(OrderedText line:textRenderer.wrapLines(Text.literal(hint),w-24)){c.drawText(textRenderer,line,x+12,yy,0xFF536F83,false);yy+=10;}
  }

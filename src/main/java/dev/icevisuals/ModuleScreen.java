@@ -6,7 +6,8 @@ import org.lwjgl.glfw.GLFW;
 final class ModuleScreen extends Screen {
  private final Screen parent;private int tab,offset,selected=-1;private boolean left,right;
  private static final String[][] N={{"Crosshair Editor","Custom Weather","Durability","Kill Effect","Totem Effect","Armor Color","Trails / Echo","Fog / Blur","Motion Blur","Hand Animations","Target ESP"},{"Memory Manager","Optimization","Chunk Optimizer"},{"Damager Helper","Mace Helper","Колесо меток","Keybind Manager"}};
- ModuleScreen(Screen p){super(Text.literal("IceVisuals"));parent=p;}
+ ModuleScreen(Screen p){this(p,0);}
+ ModuleScreen(Screen p,int initialTab){super(Text.literal("IceVisuals"));parent=p;tab=initialTab;}
  private boolean on(int i){var s=IceVisualsClient.settings;return tab==0?switch(i){case 0->s.crosshairEditor;case 1->s.weather;case 2->s.armor;default->false;}:tab==1?i==0&&s.memoryManager: i==0?s.damagerHelper:i==1&&s.maceHelper;}
  private boolean available(int i){return tab==0?i<3:tab==1?i<2:i<2;}
  private void toggle(int i){var s=IceVisualsClient.settings;if(tab==0){switch(i){case 0->s.crosshairEditor=!s.crosshairEditor;case 1->client.setScreen(new WeatherScreen(this));case 2->s.armor=!s.armor;}}else if(tab==1){if(i==0)s.memoryManager=!s.memoryManager;else if(i==1)selected=i;}else{if(i==0)s.damagerHelper=!s.damagerHelper;if(i==1)s.maceHelper=!s.maceHelper;}s.save();}
