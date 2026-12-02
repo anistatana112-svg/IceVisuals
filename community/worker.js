@@ -2,6 +2,7 @@ export default {
  async fetch(request, env) {
   const path = new URL(request.url).pathname;
   const json = (data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+  if(path==="/auth/challenge" && request.method==="GET"){return json({error:"Authentication not enabled yet"},503);}
   if(request.method!=="GET")return json({error:"Method not allowed"},405);
   if(path==="/"||path==="/health"){
    let ready=false;
