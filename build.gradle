@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 group = 'dev.icevisuals'
-version = '1.0.8'
+version = '1.0.9'
 base { archivesName = 'IceVisuals' }
 
 repositories { mavenCentral() }
@@ -25,3 +25,32 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 21
 }
+
+def cosmeticsDir = layout.buildDirectory.dir('generated/cosmetics')
+tasks.register('importCosmetics') {
+    outputs.dir(cosmeticsDir)
+    doLast {
+        def archive = new File(temporaryDir, 'AresStaff.jar')
+        new URI('https://github.com/anistatana112-svg/AresStaff/releases/download/1.6.18/AresStaff_1.21.11.jar').toURL().withInputStream { input -> archive.withOutputStream { it << input } }
+        def hashes = [
+          'LICENSE_arestaff':'1126322e2cc8d165adc4c792eeb195717de2bcc7b39be1ce77959d78e87ef685',
+          'assets/arestaff/models/cosmetic/crown.json':'4f8f0ddcc3f8d68e05201cc06473ec1bd482815890e35e4168f8f53b6324b962',
+          'assets/arestaff/models/cosmetic/wings.json':'41e422bad9ef1bdc14cb275bc6bce07f554fa02e23d6cf7c66eb73c34f454c',
+          'assets/arestaff/textures/cosmetic/crown.png':'8439bca858f126015a178347ed203aebd100b65071512b8f61b905264a47ca06',
+          'assets/arestaff/textures/cosmetic/wings.png':'009728da9a35d2ed543d0ffbbd21570a9c2f3ef0e981b788b8adcefadb7f6f23'
+        ]
+        new java.util.zip.ZipFile(archive).withCloseable { zip ->
+            hashes.each { name, expected ->
+                def entry = zip.getEntry(name)
+                if (entry == null) throw new GradleException("Missing cosmetic: " + name)
+                byte[] bytes = zip.getInputStream(entry).withCloseable { it.bytes }
+                if (java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString() != expected) throw new GradleException("Cosmetic checksum mismatch: " + name)
+                def dest = new File(cosmeticsDir.get().asFile, name)
+                dest.parentFile.mkdirs()
+                dest.bytes = bytes
+            }
+        }
+    }
+}
+sourceSets.main.resources.srcDir(cosmeticsDir)
+tasks.named('processResources') { dependsOn tasks.named('importCosmetics') }

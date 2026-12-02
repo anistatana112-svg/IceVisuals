@@ -22,6 +22,6 @@ jobs:
         run: gradle --no-daemon build
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-1.0.8-Fabric-1.21.11
-          path: build/libs/IceVisuals-1.0.8.jar
+          name: IceVisuals-1.0.9-Fabric-1.21.11
+          path: build/libs/IceVisuals-1.0.9.jar
           if-no-files-found: error

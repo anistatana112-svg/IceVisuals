@@ -11,6 +11,7 @@ public final class IceSettings {
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("icevisuals.json");
     public boolean watermark = true;
+ public boolean cosmeticCrown=false,cosmeticWings=false;
  public boolean smallOffhand=false,noFire=false; public float offhandScale=.55f;
  public java.util.Map<String,Float> scales=new java.util.HashMap<>();
  public boolean killEffect=false,totemEffect=false; public int totemStyle=0;
