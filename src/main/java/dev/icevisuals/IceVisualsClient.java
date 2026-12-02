@@ -48,7 +48,7 @@ public final class IceVisualsClient implements ClientModInitializer {
                 GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
             if (down && !rightShiftDown) {
                 if (client.currentScreen instanceof IceVisualsScreen screen) client.setScreen(screen.parentScreen());
-                else if (client.currentScreen instanceof ModuleScreen) client.setScreen(null);
+                else if (client.currentScreen instanceof ModuleScreen || client.currentScreen instanceof CosmeticsScreen) client.setScreen(null);
                 else if (client.currentScreen == null) client.setScreen(new ModuleScreen(null));
             }
             rightShiftDown = down;

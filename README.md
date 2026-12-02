@@ -44,8 +44,11 @@
 - **Small Offhand** — экспериментальное уменьшение второй руки, размер в настройках модуля.
 - **No Fire** — экспериментальное отключение экранного огня, без изменения урона.
 
+- **Профиль игрока** — ник и лицо текущего скина из данных сервера в главном меню.
+- **Косметика** — отдельная кнопка в Right Shift, категории головных уборов, крыльев, плащей и аксессуаров. Пока каталог пуст: оригинальные модели AresStaff отсутствуют в доступных исходниках.
+
 ### В разработке
-Armor Color, Trails / Echo, Fog / Blur, Motion Blur, Hand Animations, Target ESP, полноценный Block Overlay, Keybind Manager, колесо меток, Chunk Optimizer, Chunk Animations и автоматический анализ ПК. Прирост FPS не измерен.
+Импорт и отображение косметических моделей, Armor Color, Trails / Echo, Fog / Blur, Motion Blur, Hand Animations, Target ESP, полноценный Block Overlay, Keybind Manager, колесо меток, Chunk Optimizer, Chunk Animations и автоматический анализ ПК. Прирост FPS не измерен.
 
 ## Управление
 
