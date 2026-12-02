@@ -21,7 +21,7 @@ final class CosmeticWorldRenderer {
  private static List<Element> load(String name){
   try(var in=CosmeticWorldRenderer.class.getResourceAsStream("/assets/arestaff/models/cosmetic/"+name+".json")){
    if(in==null)throw new IOException("Missing model "+name);
-   var root=JsonParser.parseReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();var out=new ArrayList<Element>();float tw=16,th=16;if(root.has("texture_size")){var size=root.getAsJsonArray("texture_size");tw=size.get(0).getAsFloat();th=size.get(1).getAsFloat();}
+   var root=JsonParser.parseReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();var out=new ArrayList<Element>();float tw=name.equals("crown")?64:128,th=64;if(root.has("resolution")&&root.get("resolution").isJsonObject()){var res=root.getAsJsonObject("resolution");tw=res.get("width").getAsFloat();th=res.get("height").getAsFloat();}if(root.has("texture_size")){var size=root.getAsJsonArray("texture_size");tw=size.get(0).getAsFloat();th=size.get(1).getAsFloat();}
    for(var item:root.getAsJsonArray("elements")){var e=item.getAsJsonObject();out.add(new Element(e.has("name")?e.get("name").getAsString():"",arr(e.getAsJsonArray("from")),arr(e.getAsJsonArray("to")),e.getAsJsonObject("faces"),e.has("rotation")&&e.get("rotation").isJsonObject()?e.getAsJsonObject("rotation"):null,tw,th));}return List.copyOf(out);
   }catch(Exception e){org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Cosmetic model load failed: "+name,e);return List.of();}
  }
@@ -33,8 +33,8 @@ final class CosmeticWorldRenderer {
  float t=ctx.tickCounter().getTickProgress(false);var cam=ctx.camera().getCameraPos();var faces=new ArrayList<Face>();
  for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showCrown=p==m.player?s.cosmeticCrown:remote!=null&&remote.crown(),showWings=p==m.player?s.cosmeticWings:remote!=null&&remote.wings();if(!showCrown&&!showWings)continue;var pos=p.getLerpedPos(t);
  var root=new Matrix4f().translation((float)(pos.x-cam.x),(float)(pos.y-cam.y),(float)(pos.z-cam.z));
- if(showCrown){var head=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.12f,0).rotateY((float)Math.toRadians(-p.getHeadYaw())).rotateX((float)Math.toRadians(p.getPitch(t))).translate(0,-.57f,0);for(var e:crown)emit(faces,head,e,true);}
- if(showWings){var body=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.75f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.16f);float flap=(float)Math.sin((p.age+t)*.12)*.15f;for(var e:wings){int sign=(e.from[0]+e.to[0])/2>=8?1:-1;var wing=new Matrix4f(body).translate(sign*.035f,0,0).rotateY(sign*flap).translate(-sign*.035f,0,0);emit(faces,wing,e,false);}}
+ if(showCrown){var head=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.12f,0).rotateY((float)Math.toRadians(-p.getHeadYaw())).rotateX((float)Math.toRadians(p.getPitch(t))).translate(0,-.36f,0);for(var e:crown)emit(faces,head,e,true);}
+ if(showWings){var body=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.75f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.16f);float flap=0;for(var e:wings){int sign=(e.from[0]+e.to[0])/2>=8?1:-1;var wing=new Matrix4f(body).translate(sign*.035f,0,0).rotateY(sign*flap).translate(-sign*.035f,0,0);emit(faces,wing,e,false);}}
  }
  frame=List.copyOf(faces);
  });
