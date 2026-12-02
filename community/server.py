@@ -5,7 +5,7 @@ DB=os.environ.get("ICE_DB","community.sqlite3")
 ADMIN=os.environ["ICE_ADMIN_TOKEN"]
 LOCK=threading.Lock()
 with sqlite3.connect(DB) as db:
-    db.executescript("CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY,name TEXT,body TEXT,created INTEGER); CREATE TABLE IF NOT EXISTS online(id TEXT PRIMARY KEY,version TEXT,seen INTEGER);")
+    db.executescript("CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY,name TEXT,body TEXT,created INTEGER); CREATE TABLE IF NOT EXISTS online(id TEXT PRIMARY KEY,version TEXT,seen INTEGER); CREATE TABLE IF NOT EXISTS cosmetics(id TEXT PRIMARY KEY,world TEXT,player TEXT,crown INTEGER,wings INTEGER,seen INTEGER);")
 BOOL=set("watermark keybindHud handAnimations trails cosmeticCrown cosmeticWings smallOffhand noFire killEffect totemEffect optimization crosshairEditor memoryManager maceHelper damagerHelper discordRpc damageNumbers hitParticles criticalEffect autumn weather blockOverlay hitboxHelpers pvpSave customSky music trajectories armor target cooldown snow fakeName updateNotifications".split())
 NUM={"handStyle":(0,2),"trailDensity":(1,4),"offhandScale":(.2,1),"totemStyle":(0,4),"optimizationDistance":(2,32),"crosshairSize":(1,12),"crosshairGap":(0,10),"crosshairColor":(-2147483648,2147483647),"particleSize":(1,12),"particleLife":(50,3000),"weatherMode":(0,2),"hudX":(-10000,10000),"hudY":(-10000,10000),"hudScale":(.35,2)}
 def valid(cfg):
@@ -39,6 +39,10 @@ class API(BaseHTTPRequestHandler):
             if self.path.startswith("/profiles/"):
                 row=db.execute("SELECT body FROM profiles WHERE id=?",(self.path[10:],)).fetchone()
                 return self.reply(200,json.loads(row[0])) if row else self.reply(404,{"error":"not found"})
+            if self.path.startswith("/cosmetics/"):
+                world=self.path[11:]
+                if not re.fullmatch(r"[a-f0-9]{64}",world):return self.reply(400,{"error":"invalid world"})
+                return self.reply(200,[dict(player=p,crown=bool(c),wings=bool(w)) for p,c,w in db.execute("SELECT player,crown,wings FROM cosmetics WHERE world=? AND seen>? LIMIT 500",(world,int(time.time())-120))])
             if self.path=="/online":
                 return self.reply(200,{"online":db.execute("SELECT count(*) FROM online WHERE seen>?",(int(time.time())-120,)).fetchone()[0]})
         self.reply(404,{"error":"not found"})
@@ -53,6 +57,10 @@ class API(BaseHTTPRequestHandler):
                     if type(name)!=str or not re.fullmatch(r"[\w -]{1,48}",name) or not valid(cfg):return self.reply(400,{"error":"invalid config"})
                     if db.execute("SELECT count(*) FROM profiles").fetchone()[0]>=1000:return self.reply(429,{"error":"catalog full"})
                     i=secrets.token_hex(16);db.execute("INSERT INTO profiles VALUES(?,?,?,?)",(i,name,json.dumps(cfg,allow_nan=False),int(time.time())));return self.reply(201,{"id":i})
+                if self.path=="/cosmetics":
+                    i=data["id"];world=data["world"];player=data["player"];c=data["crown"];w=data["wings"]
+                    if not re.fullmatch(r"[a-f0-9]{32}",i) or not re.fullmatch(r"[a-f0-9]{64}",world) or not re.fullmatch(r"[a-f0-9-]{36}",player) or type(c)!=bool or type(w)!=bool:return self.reply(400,{"error":"invalid cosmetics"})
+                    now=int(time.time());db.execute("DELETE FROM cosmetics WHERE seen<?",(now-120,));db.execute("INSERT OR REPLACE INTO cosmetics VALUES(?,?,?,?,?,?)",(i,world,player,int(c),int(w),now));return self.reply(200,{"ok":True})
                 if self.path=="/heartbeat":
                     i=data["id"];v=data["version"]
                     if not re.fullmatch(r"[a-f0-9]{32}",i) or not re.fullmatch(r"[0-9.]{1,20}",v):return self.reply(400,{"error":"invalid heartbeat"})
