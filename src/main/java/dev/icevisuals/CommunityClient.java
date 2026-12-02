@@ -39,7 +39,9 @@ public final class CommunityClient {
    if(token.isEmpty()||expires<System.currentTimeMillis()/1000+60){
     var challenge=request("/auth/challenge",null,"");
     String nonce=challenge.get("challenge").getAsString();
-    m.getSessionService().joinServer(session.getUuidOrNull(),session.getAccessToken(),nonce);
+    var join=new JsonObject();join.addProperty("accessToken",session.getAccessToken());join.addProperty("selectedProfile",session.getUuidOrNull().toString().replace("-",""));join.addProperty("serverId",nonce);
+    var joinResponse=HTTP.send(HttpRequest.newBuilder(URI.create("https://sessionserver.mojang.com/session/minecraft/join")).timeout(Duration.ofSeconds(12)).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(join.toString())).build(),HttpResponse.BodyHandlers.discarding());
+    if(joinResponse.statusCode()!=204)throw new IllegalStateException("Minecraft session verification failed");
     challenge.addProperty("username",session.getUsername());
     var auth=request("/auth/verify",challenge,"");token=auth.get("token").getAsString();expires=auth.get("expires").getAsLong();
    }
