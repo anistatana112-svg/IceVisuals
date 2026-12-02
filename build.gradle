@@ -54,3 +54,5 @@ tasks.register('importCosmetics') {
 }
 sourceSets.main.resources.srcDir(cosmeticsDir)
 tasks.named('processResources') { dependsOn tasks.named('importCosmetics') }
+
+tasks.named('sourcesJar') { dependsOn tasks.named('importCosmetics') }
