@@ -35,10 +35,15 @@ export default {
    const id=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(b.installation))),x=>x.toString(16).padStart(2,"0")).join("");
    const now=Math.floor(Date.now()/1000);
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS offline_presence (guest_id TEXT PRIMARY KEY, server_hash TEXT NOT NULL, updated_at INTEGER NOT NULL)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS guest_cosmetics (guest_id TEXT PRIMARY KEY, server_hash TEXT NOT NULL, game_uuid TEXT NOT NULL, crown INTEGER NOT NULL, wings INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
+   if(typeof b.uuid!=="string"||!/^[a-f0-9]{32}$/.test(b.uuid)||b.uuid[12]!=="3"||typeof b.crown!=="boolean"||typeof b.wings!=="boolean")return json({error:"Invalid offline profile"},400);
+   await env.DB.prepare("DELETE FROM guest_cosmetics WHERE updated_at<?").bind(now-120).run();
+   await env.DB.prepare("INSERT INTO guest_cosmetics VALUES(?,?,?,?,?,?) ON CONFLICT(guest_id) DO UPDATE SET server_hash=excluded.server_hash,game_uuid=excluded.game_uuid,crown=excluded.crown,wings=excluded.wings,updated_at=excluded.updated_at").bind(id,b.server,b.uuid,Number(b.crown),Number(b.wings),now).run();
    await env.DB.prepare("DELETE FROM offline_presence WHERE updated_at<?").bind(now-120).run();
    await env.DB.prepare("INSERT INTO offline_presence VALUES(?,?,?) ON CONFLICT(guest_id) DO UPDATE SET server_hash=excluded.server_hash,updated_at=excluded.updated_at").bind(id,b.server,now).run();
    const rows=await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings FROM cosmetic_presence WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
-   return json({guest:true,players:rows.results});
+   const guests=await env.DB.prepare("SELECT game_uuid AS uuid,crown,wings,1 AS guest FROM guest_cosmetics WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
+   return json({guest:true,players:[...guests.results,...rows.results]});
   }
   if(path==="/presence" && request.method==="POST"){
    if(!env.AUTH_SECRET||!env.DB)return json({error:"Unavailable"},503);
@@ -52,7 +57,9 @@ export default {
    if(!b||typeof b.server!=="string"||!/^[a-f0-9]{64}$/.test(b.server)||typeof b.crown!=="boolean"||typeof b.wings!=="boolean")return json({error:"Invalid presence"},400);
    await env.DB.batch([env.DB.prepare("UPDATE verified_players SET last_seen_at=? WHERE player_uuid=?").bind(now,match[1]),env.DB.prepare("INSERT INTO cosmetic_presence(player_uuid,server_hash,crown,wings,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(player_uuid) DO UPDATE SET server_hash=excluded.server_hash,crown=excluded.crown,wings=excluded.wings,updated_at=excluded.updated_at").bind(match[1],b.server,Number(b.crown),Number(b.wings),now)]);
    const rows=await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings FROM cosmetic_presence WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
-   return json({players:rows.results});
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS guest_cosmetics (guest_id TEXT PRIMARY KEY, server_hash TEXT NOT NULL, game_uuid TEXT NOT NULL, crown INTEGER NOT NULL, wings INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
+   const guests=await env.DB.prepare("SELECT game_uuid AS uuid,crown,wings,1 AS guest FROM guest_cosmetics WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
+   return json({players:[...guests.results,...rows.results]});
   }
   if(request.method!=="GET")return json({error:"Method not allowed"},405);
   if(path==="/"||path==="/health"){
@@ -62,7 +69,7 @@ export default {
   }
   if(path==="/online"){
    if(!env.DB)return json({error:"Database unavailable"},503);
-   try{const row=await env.DB.prepare("SELECT COUNT(*) AS online FROM verified_players WHERE last_seen_at > ?").bind(Math.floor(Date.now()/1000)-120).first();return json({online:row.online,windowSeconds:120});}catch(e){return json({error:"Database unavailable"},503);}
+   try{const row=await env.DB.prepare("SELECT COUNT(*) AS online FROM verified_players WHERE last_seen_at > ?").bind(Math.floor(Date.now()/1000)-120).first();await env.DB.prepare("CREATE TABLE IF NOT EXISTS offline_presence (guest_id TEXT PRIMARY KEY, server_hash TEXT NOT NULL, updated_at INTEGER NOT NULL)").run();const guests=await env.DB.prepare("SELECT COUNT(*) AS online FROM offline_presence WHERE updated_at>?").bind(Math.floor(Date.now()/1000)-120).first();return json({online:row.online+guests.online,verified:row.online,offline:guests.online,windowSeconds:120});}catch(e){return json({error:"Database unavailable"},503);}
   }
   return json({error:"Not implemented"},404);
  }

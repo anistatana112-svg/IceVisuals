@@ -9,7 +9,7 @@ import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 import net.minecraft.client.MinecraftClient;
 public final class CommunityClient {
- public record Cosmetic(boolean crown,boolean wings){}
+ public record Cosmetic(boolean crown,boolean wings,boolean guest){}
  private static final String BASE="https://icevisuals.anistatana112.workers.dev";
  private static final HttpClient HTTP=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
  private static volatile Map<UUID,Cosmetic> players=Map.of();
@@ -32,13 +32,16 @@ public final class CommunityClient {
   if(r.statusCode()!=200)throw new IllegalStateException("Community HTTP "+r.statusCode());
   return JsonParser.parseString(r.body()).getAsJsonObject();
  }
+ private static void accept(JsonObject response,String address){var result=new HashMap<UUID,Cosmetic>();
+   for(var item:response.getAsJsonArray("players")){var p=item.getAsJsonObject();String u=p.get("uuid").getAsString();if(!u.matches("[a-f0-9]{32}"))continue;UUID id=UUID.fromString(u.replaceFirst("(.{8})(.{4})(.{4})(.{4})(.{12})","$1-$2-$3-$4-$5"));result.put(id,new Cosmetic(p.get("crown").getAsInt()!=0,p.get("wings").getAsInt()!=0,p.has("guest")));}
+   if(address.equals(scope)&&IceVisualsClient.settings.communityEnabled){players=Map.copyOf(result);validUntil=System.currentTimeMillis()+45000;}}
  static void tick(MinecraftClient m,IceSettings s){
   var server=m.getCurrentServerEntry();
   if(!s.communityEnabled||m.player==null||server==null){scope="";players=Map.of();validUntil=0;token="";expires=0;status="";return;}
   String address=server.address.toLowerCase(Locale.ROOT).trim();
   if(!address.equals(scope)){scope=address;players=Map.of();validUntil=0;next=0;}
   long now=System.currentTimeMillis();if(busy||now<next)return;next=now+20000;busy=true;
-  var session=m.getSession();boolean crown=s.cosmeticCrown,wings=s.cosmeticWings;
+  var session=m.getSession();var gameUuid=m.player.getUuid();boolean crown=s.cosmeticCrown,wings=s.cosmeticWings;
   CompletableFuture.runAsync(()->{try{
    if(token.isEmpty()||expires<System.currentTimeMillis()/1000+60){
     notice(m,"Проверка игровой сессии…");
@@ -46,14 +49,12 @@ public final class CommunityClient {
     String nonce=challenge.get("challenge").getAsString();
     var join=new JsonObject();join.addProperty("accessToken",session.getAccessToken());join.addProperty("selectedProfile",session.getUuidOrNull().toString().replace("-",""));join.addProperty("serverId",nonce);
     var joinResponse=HTTP.send(HttpRequest.newBuilder(URI.create("https://sessionserver.mojang.com/session/minecraft/join")).timeout(Duration.ofSeconds(12)).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(join.toString())).build(),HttpResponse.BodyHandlers.discarding());
-    if(joinResponse.statusCode()!=204){var guest=new JsonObject();guest.addProperty("installation",guestKey());guest.addProperty("server",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(address.getBytes(StandardCharsets.UTF_8))));request("/offline/presence",guest,"");notice(m,"Community Offline: гостевой режим, ник не подтверждён");return;}
+    if(joinResponse.statusCode()!=204){var guest=new JsonObject();guest.addProperty("installation",guestKey());guest.addProperty("server",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(address.getBytes(StandardCharsets.UTF_8))));guest.addProperty("uuid",gameUuid.toString().replace("-",""));guest.addProperty("crown",crown);guest.addProperty("wings",wings);var response=request("/offline/presence",guest,"");accept(response,address);notice(m,"Community Offline: гостевой режим, ник не подтверждён");return;}
     challenge.addProperty("username",session.getUsername());
     var auth=request("/auth/verify",challenge,"");token=auth.get("token").getAsString();expires=auth.get("expires").getAsLong();
    }
    var body=new JsonObject();body.addProperty("server",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(address.getBytes(StandardCharsets.UTF_8))));body.addProperty("crown",crown);body.addProperty("wings",wings);
-   var response=request("/presence",body,token);var result=new HashMap<UUID,Cosmetic>();
-   for(var item:response.getAsJsonArray("players")){var p=item.getAsJsonObject();String u=p.get("uuid").getAsString();if(!u.matches("[a-f0-9]{32}"))continue;UUID id=UUID.fromString(u.replaceFirst("(.{8})(.{4})(.{4})(.{4})(.{12})","$1-$2-$3-$4-$5"));result.put(id,new Cosmetic(p.get("crown").getAsInt()!=0,p.get("wings").getAsInt()!=0));}
-   if(address.equals(scope)&&IceVisualsClient.settings.communityEnabled){players=Map.copyOf(result);validUntil=System.currentTimeMillis()+45000;notice(m,"Community подключён. Игроков на сервере: "+result.size());}
+   var response=request("/presence",body,token);accept(response,address);notice(m,"Community подключён. Игроков на сервере: "+players.size());
   }catch(Exception e){token="";expires=0;notice(m,"Ошибка Community: "+(e instanceof IllegalStateException?e.getMessage():e.getClass().getSimpleName()));org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Community sync failed: {}",e.getClass().getSimpleName());}finally{busy=false;}});
  }
 }
