@@ -21,7 +21,26 @@ export default {
    const url=new URL("https://sessionserver.mojang.com/session/minecraft/hasJoined");url.searchParams.set("username",username);url.searchParams.set("serverId",challenge);
    let profile;try{const response=await fetch(url);if(!response.ok)return json({error:"Minecraft session not verified"},403);profile=await response.json();}catch{return json({error:"Verification unavailable"},503);}
    if(!/^[a-f0-9]{32}$/.test(profile.id)||profile.name.toLowerCase()!==username.toLowerCase())return json({error:"Invalid profile"},403);
-   return json({verified:true,uuid:profile.id});
+   const now=Math.floor(Date.now()/1000),uuid=profile.id,until=now+3600;
+   const signing=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.AUTH_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+   const payload="session."+uuid+"."+until;
+   const mac=Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",signing,new TextEncoder().encode(payload))),x=>x.toString(16).padStart(2,"0")).join("");
+   await env.DB.prepare("INSERT INTO verified_players(player_uuid,verified_at,last_seen_at) VALUES(?,?,?) ON CONFLICT(player_uuid) DO UPDATE SET verified_at=excluded.verified_at,last_seen_at=excluded.last_seen_at").bind(uuid,now,now).run();
+   return json({verified:true,uuid,token:payload+"."+mac,expires:until});
+  }
+  if(path==="/presence" && request.method==="POST"){
+   if(!env.AUTH_SECRET||!env.DB)return json({error:"Unavailable"},503);
+   const token=(request.headers.get("Authorization")||"").replace(/^Bearer /,"");
+   const match=/^session\.([a-f0-9]{32})\.(\d{10})\.([a-f0-9]{64})$/.exec(token);
+   const now=Math.floor(Date.now()/1000);
+   if(!match||Number(match[2])<=now)return json({error:"Unauthorized"},401);
+   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.AUTH_SECRET),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+   if(!await crypto.subtle.verify("HMAC",key,Uint8Array.from(match[3].match(/../g),x=>parseInt(x,16)),new TextEncoder().encode("session."+match[1]+"."+match[2])))return json({error:"Unauthorized"},401);
+   let b;try{const raw=await request.text();if(raw.length>2048)return json({error:"Too large"},413);b=JSON.parse(raw);}catch{return json({error:"Invalid request"},400);}
+   if(!b||typeof b.server!=="string"||!/^[a-f0-9]{64}$/.test(b.server)||typeof b.crown!=="boolean"||typeof b.wings!=="boolean")return json({error:"Invalid presence"},400);
+   await env.DB.batch([env.DB.prepare("UPDATE verified_players SET last_seen_at=? WHERE player_uuid=?").bind(now,match[1]),env.DB.prepare("INSERT INTO cosmetic_presence(player_uuid,server_hash,crown,wings,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(player_uuid) DO UPDATE SET server_hash=excluded.server_hash,crown=excluded.crown,wings=excluded.wings,updated_at=excluded.updated_at").bind(match[1],b.server,Number(b.crown),Number(b.wings),now)]);
+   const rows=await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings FROM cosmetic_presence WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
+   return json({players:rows.results});
   }
   if(request.method!=="GET")return json({error:"Method not allowed"},405);
   if(path==="/"||path==="/health"){
