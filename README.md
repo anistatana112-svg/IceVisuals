@@ -6,9 +6,9 @@
 
 [Скачать](https://github.com/anistatana112-svg/IceVisuals/releases) · [Сборки](https://github.com/anistatana112-svg/IceVisuals/actions) · [Telegram](https://t.me/IceVisualsIV)
 
-## Возможности v1.0.9
+## Возможности v1.1
 
-**Новое в 1.0.9:** импорт короны и крыльев, карточки косметики с текстурами и сохранение выбора.
+**Новое в 1.1:** импорт короны и крыльев, карточки косметики с текстурами и сохранение выбора.
 
 ### HUD
 - **Watermark** — скруглённая панель с логотипом, временем, FPS и пингом.
@@ -80,7 +80,7 @@
 gradle --no-daemon build
 ```
 
-Результат: `build/libs/IceVisuals-1.0.9.jar`. Готовые артефакты доступны в успешных запусках GitHub Actions.
+Результат: `build/libs/IceVisuals-1.1.jar`. Готовые артефакты доступны в успешных запусках GitHub Actions.
 
 Для публикации новой версии измените version в build.gradle, создайте тег и релиз на GitHub, добавьте описание изменений и JAR. Мод получает сведения через API releases/latest.
 
