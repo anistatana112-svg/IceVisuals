@@ -1,0 +1,52 @@
+package dev.icevisuals;
+import com.google.gson.*;
+import java.net.URI;
+import java.net.http.*;
+import java.time.Duration;
+import java.util.*;
+import java.util.concurrent.*;
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
+import net.minecraft.client.MinecraftClient;
+public final class CommunityClient {
+ public record Cosmetic(boolean crown,boolean wings){}
+ private static final String BASE="https://icevisuals.anistatana112.workers.dev";
+ private static final HttpClient HTTP=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
+ private static volatile Map<UUID,Cosmetic> players=Map.of();
+ private static volatile long validUntil;
+ private static long next;
+ private static volatile boolean busy;
+ private static volatile String token="";
+ private static volatile long expires;
+ private static volatile String scope="";
+ public static Cosmetic cosmetic(UUID id){return System.currentTimeMillis()<validUntil?players.get(id):null;}
+ private static JsonObject request(String path,JsonObject body,String auth)throws Exception{
+  var b=HttpRequest.newBuilder(URI.create(BASE+path)).timeout(Duration.ofSeconds(12));
+  if(!auth.isEmpty())b.header("Authorization","Bearer "+auth);
+  if(body!=null)b.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString()));else b.GET();
+  var r=HTTP.send(b.build(),HttpResponse.BodyHandlers.ofString());
+  if(r.statusCode()!=200)throw new IllegalStateException("Community HTTP "+r.statusCode());
+  return JsonParser.parseString(r.body()).getAsJsonObject();
+ }
+ static void tick(MinecraftClient m,IceSettings s){
+  var server=m.getCurrentServerEntry();
+  if(!s.communityEnabled||m.player==null||server==null){scope="";players=Map.of();validUntil=0;token="";expires=0;return;}
+  String address=server.address.toLowerCase(Locale.ROOT).trim();
+  if(!address.equals(scope)){scope=address;players=Map.of();validUntil=0;next=0;}
+  long now=System.currentTimeMillis();if(busy||now<next)return;next=now+20000;busy=true;
+  var session=m.getSession();boolean crown=s.cosmeticCrown,wings=s.cosmeticWings;
+  CompletableFuture.runAsync(()->{try{
+   if(token.isEmpty()||expires<System.currentTimeMillis()/1000+60){
+    var challenge=request("/auth/challenge",null,"");
+    String nonce=challenge.get("challenge").getAsString();
+    m.getSessionService().joinServer(session.getUuidOrNull(),session.getAccessToken(),nonce);
+    challenge.addProperty("username",session.getUsername());
+    var auth=request("/auth/verify",challenge,"");token=auth.get("token").getAsString();expires=auth.get("expires").getAsLong();
+   }
+   var body=new JsonObject();body.addProperty("server",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(address.getBytes(StandardCharsets.UTF_8))));body.addProperty("crown",crown);body.addProperty("wings",wings);
+   var response=request("/presence",body,token);var result=new HashMap<UUID,Cosmetic>();
+   for(var item:response.getAsJsonArray("players")){var p=item.getAsJsonObject();String u=p.get("uuid").getAsString();if(!u.matches("[a-f0-9]{32}"))continue;UUID id=UUID.fromString(u.replaceFirst("(.{8})(.{4})(.{4})(.{4})(.{12})","$1-$2-$3-$4-$5"));result.put(id,new Cosmetic(p.get("crown").getAsInt()!=0,p.get("wings").getAsInt()!=0));}
+   if(address.equals(scope)&&IceVisualsClient.settings.communityEnabled){players=Map.copyOf(result);validUntil=System.currentTimeMillis()+45000;}
+  }catch(Exception e){token="";expires=0;org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Community sync failed: {}",e.getClass().getSimpleName());}finally{busy=false;}});
+ }
+}

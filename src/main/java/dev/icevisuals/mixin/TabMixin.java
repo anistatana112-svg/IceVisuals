@@ -10,5 +10,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(PlayerListHud.class)
 public class TabMixin {
  @Inject(method="getPlayerName",at=@At("RETURN"),cancellable=true,require=0)
- private void ice$name(PlayerListEntry e,CallbackInfoReturnable<Text> cir){var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;if(s!=null&&s.fakeName&&m.player!=null&&e.getProfile().id().equals(m.player.getUuid()))cir.setReturnValue(Text.literal(s.nickname));}
+ private void ice$name(PlayerListEntry e,CallbackInfoReturnable<Text> cir){var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;if(s!=null&&s.fakeName&&m.player!=null&&e.getProfile().id().equals(m.player.getUuid()))cir.setReturnValue(Text.literal(s.nickname));if(s!=null&&s.communityEnabled&&dev.icevisuals.CommunityClient.cosmetic(e.getProfile().id())!=null)cir.setReturnValue(Text.literal("❄ ").formatted(net.minecraft.util.Formatting.AQUA).append(cir.getReturnValue()));}
 }

@@ -29,11 +29,13 @@ final class CosmeticWorldRenderer {
  crown=load("crown");wings=load("wings");
  WorldRenderEvents.END_EXTRACTION.register(ctx->{
  var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;
- if(m.player==null||m.world==null||m.options.getPerspective().isFirstPerson()||m.player.isInvisible()||s==null||(!s.cosmeticCrown&&!s.cosmeticWings)){frame=List.of();return;}
- float t=ctx.tickCounter().getTickProgress(false);var pos=m.player.getLerpedPos(t);var cam=ctx.camera().getCameraPos();
- var root=new Matrix4f().translation((float)(pos.x-cam.x),(float)(pos.y-cam.y),(float)(pos.z-cam.z));var faces=new ArrayList<Face>();
- if(s.cosmeticCrown){var head=new Matrix4f(root).translate(0,m.player.getEyeHeight(m.player.getPose())-.12f,0).rotateY((float)Math.toRadians(-m.player.getHeadYaw())).rotateX((float)Math.toRadians(m.player.getPitch(t))).translate(0,-.57f,0);for(var e:crown)emit(faces,head,e,true);}
- if(s.cosmeticWings){var body=new Matrix4f(root).translate(0,m.player.getEyeHeight(m.player.getPose())-.75f,0).rotateY((float)Math.toRadians(-m.player.bodyYaw)).translate(0,0,-.16f);float flap=(float)Math.sin((m.player.age+t)*.12)*.15f;for(var e:wings){int sign=e.name.startsWith("left")?1:-1;var wing=new Matrix4f(body).translate(sign*.035f,0,0).rotateY(sign*flap).translate(-sign*.035f,0,0);emit(faces,wing,e,false);}}
+ if(m.player==null||m.world==null||s==null){frame=List.of();return;}
+ float t=ctx.tickCounter().getTickProgress(false);var cam=ctx.camera().getCameraPos();var faces=new ArrayList<Face>();
+ for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showCrown=p==m.player?s.cosmeticCrown:remote!=null&&remote.crown(),showWings=p==m.player?s.cosmeticWings:remote!=null&&remote.wings();if(!showCrown&&!showWings)continue;var pos=p.getLerpedPos(t);
+ var root=new Matrix4f().translation((float)(pos.x-cam.x),(float)(pos.y-cam.y),(float)(pos.z-cam.z));
+ if(showCrown){var head=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.12f,0).rotateY((float)Math.toRadians(-p.getHeadYaw())).rotateX((float)Math.toRadians(p.getPitch(t))).translate(0,-.57f,0);for(var e:crown)emit(faces,head,e,true);}
+ if(showWings){var body=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.75f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.16f);float flap=(float)Math.sin((p.age+t)*.12)*.15f;for(var e:wings){int sign=e.name.startsWith("left")?1:-1;var wing=new Matrix4f(body).translate(sign*.035f,0,0).rotateY(sign*flap).translate(-sign*.035f,0,0);emit(faces,wing,e,false);}}
+ }
  frame=List.copyOf(faces);
  });
  WorldRenderEvents.END_MAIN.register(ctx->{if(frame.isEmpty()||ctx.matrices()==null)return;
