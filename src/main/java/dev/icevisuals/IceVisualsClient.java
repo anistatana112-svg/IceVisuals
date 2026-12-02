@@ -41,6 +41,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             OptimizationProfile.tick(client,settings);
+            TrailEffect.tick(client,settings);
             CombatEffects.tick(client,settings);
             BurstEffects.tick(client,settings);
             DiscordPresence.tick(settings,client.player!=null);
