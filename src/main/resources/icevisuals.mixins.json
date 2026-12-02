@@ -9,7 +9,8 @@
     "PauseMixin",
     "TotemMixin",
     "FireOverlayMixin",
-    "OffhandMixin"
+    "OffhandMixin",
+    "FullGammaMixin"
   ],
   "injectors": {
     "defaultRequire": 0
