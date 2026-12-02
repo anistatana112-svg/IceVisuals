@@ -34,8 +34,8 @@ public final class IceVisualsScreen extends Screen {
  if(i<=2){String[] a={"Влево","Вправо","Вверх","Вниз","Меньше","Больше"};int bw=(w-30)/3;for(int j=0;j<6;j++)if(button(c,a[j],x+12+(j%3)*bw,y+130+(j/3)*22,bw-3,mx,my,click))NewVisuals.move(IceVisualsClient.settings,j);}
  if(i==8){String[] a={"Назад","Пауза","Далее"};int[] keys={177,179,176};for(int j=0;j<3;j++)if(button(c,a[j],x+12+j*80,y+135,76,mx,my,click))NewVisuals.media(keys[j]);}
  if(button(c,"Назад к модулям",x+12,y+h-25,130,mx,my,click))selected=-1;return;}
- int[] ids=tab==Tab.VISUALS?new int[]{0,1,2,3,8,9}:new int[]{4,5,6,7};int cw=(w-30)/2;String hint="ЛКМ — переключить • ПКМ — настройки";
- for(int j=0;j<ids.length;j++){int i=ids[j],xx=x+12+(j%2)*(cw+6),yy=y+65+(j/2)*29;boolean hover=hit(mx,my,xx,yy,cw,24);round(c,xx,yy,cw,24,5,hover?0xFFDDEDF7:0xFFFFFFFF);label(c,N[i],xx+7,yy+8,ink);int sx=xx+cw-29;round(c,sx,yy+6,23,12,6,on(i)?0xFF559BDA:0xFF687681);round(c,sx+(on(i)?12:1),yy+7,10,10,5,0xFFFFFFFF);if(hover){hint=D[i];if(click){if(i==5){client.setScreen(new NickScreen(this));return;}toggle(i);}if(rc)selected=i;}}
+ int[] ids=tab==Tab.VISUALS?new int[]{0,1,2,3,8,9}:new int[]{4,5,6,7};int cw=(w-30)/2;String hint="ЛКМ — настройки • ПКМ — переключить";
+ for(int j=0;j<ids.length;j++){int i=ids[j],xx=x+12+(j%2)*(cw+6),yy=y+65+(j/2)*29;boolean hover=hit(mx,my,xx,yy,cw,24);round(c,xx,yy,cw,24,5,hover?0xFFDDEDF7:0xFFFFFFFF);label(c,N[i],xx+7,yy+8,ink);int sx=xx+cw-29;round(c,sx,yy+6,23,12,6,on(i)?0xFF559BDA:0xFF687681);round(c,sx+(on(i)?12:1),yy+7,10,10,5,0xFFFFFFFF);if(hover){hint=D[i];if(click)selected=i;if(rc)toggle(i);}}
  if(button(c,"Редактор HUD",x+12,y+h-52,115,mx,my,click)){client.setScreen(new LayoutScreen(this));return;}
  int yy=y+h-29;for(OrderedText line:textRenderer.wrapLines(Text.literal(hint),w-24)){c.drawText(textRenderer,line,x+12,yy,0xFF536F83,false);yy+=10;}
  }
