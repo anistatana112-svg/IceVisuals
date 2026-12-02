@@ -6,7 +6,7 @@
 
 [Скачать](https://github.com/anistatana112-svg/IceVisuals/releases) · [Сборки](https://github.com/anistatana112-svg/IceVisuals/actions) · [Telegram](https://t.me/IceVisualsIV)
 
-## Возможности v1.2
+## Возможности v1.3
 
 - **Configs** — отдельное меню сохранения и загрузки полных профилей `.cfg` из `config/icevisuals/profiles`. Профили содержат модули, клавиши, HUD и косметику.
 
