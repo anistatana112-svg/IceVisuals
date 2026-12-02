@@ -2,3 +2,8 @@ name = "icevisuals"
 main = "community/worker.js"
 compatibility_date = "2026-01-01"
 workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "icevisuals-db"
+database_id = "0c6c43bc-5435-46ee-b7a4-347b542f3ac4"
