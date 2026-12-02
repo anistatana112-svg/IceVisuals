@@ -16,7 +16,7 @@ final class CosmeticWorldRenderer {
  WorldRenderEvents.END_EXTRACTION.register(ctx->{
  var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;
  if(m.player==null||m.world==null||m.options.getPerspective().isFirstPerson()||m.player.isInvisible()||s==null||(!s.cosmeticCrown&&!s.cosmeticWings)){frame=List.of();return;}
- float t=ctx.tickCounter().getTickProgress(false);var pos=m.player.getLerpedPos(t);var cam=ctx.camera().getPos();
+ float t=ctx.tickCounter().getTickProgress(false);var pos=m.player.getLerpedPos(t);var cam=ctx.camera().getCameraPos();
  var root=new Matrix4f().translation((float)(pos.x-cam.x),(float)(pos.y-cam.y),(float)(pos.z-cam.z));
  var faces=new ArrayList<Face>();
  if(s.cosmeticCrown){var head=new Matrix4f(root).translate(0,m.player.getEyeHeight(m.player.getPose())+.10f,0).rotateY((float)Math.toRadians(-m.player.getYaw(t))).rotateX((float)Math.toRadians(m.player.getPitch(t)));
