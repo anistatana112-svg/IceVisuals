@@ -1,0 +1,17 @@
+[Unit]
+Description=IceVisuals community API
+After=network.target
+[Service]
+Type=simple
+User=icevisuals
+WorkingDirectory=/opt/icevisuals/community
+EnvironmentFile=/etc/icevisuals/community.env
+ExecStart=/usr/bin/python3 /opt/icevisuals/community/server.py
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+StateDirectory=icevisuals
+Environment=ICE_DB=/var/lib/icevisuals/community.sqlite3
+[Install]
+WantedBy=multi-user.target
