@@ -49,7 +49,7 @@ public final class IceVisualsClient implements ClientModInitializer {
             if (down && !rightShiftDown) {
                 if (client.currentScreen instanceof IceVisualsScreen screen) client.setScreen(screen.parentScreen());
                 else if (client.currentScreen instanceof ModuleScreen) client.setScreen(null);
-                else if (client.currentScreen == null) client.setScreen(new IceVisualsScreen(null, updates, IceVisualsScreen.Tab.VISUALS));
+                else if (client.currentScreen == null) client.setScreen(new ModuleScreen(null));
             }
             rightShiftDown = down;
         });
@@ -59,7 +59,7 @@ public final class IceVisualsClient implements ClientModInitializer {
 
     private static void open(IceVisualsScreen.Tab tab) {
         MinecraftClient client = MinecraftClient.getInstance();
-        client.execute(() -> client.setScreen(new IceVisualsScreen(null, updates, tab)));
+        client.execute(() -> client.setScreen(tab==IceVisualsScreen.Tab.UPDATE?new IceVisualsScreen(null,updates,tab):new ModuleScreen(null)));
     }
 
     private static void renderWatermark(DrawContext ctx) {
@@ -83,12 +83,14 @@ public final class IceVisualsClient implements ClientModInitializer {
             String stats = clock + "  |  " + fps + " FPS  |  " + ping + " ms";
             int width = 28 + mc.textRenderer.getWidth(label) + 10 + mc.textRenderer.getWidth(stats) + 14;
             int x = HudLayout.x("Watermark",(sw-width)/2), y = HudLayout.y("Watermark",7);
+            HudLayout.begin(ctx,"Watermark",x,y);
             FrostShape.round(ctx,x,y,width,26,13,0xDF101E30);
             FrostShape.snow(ctx,x+13,y+13);
             ctx.drawText(mc.textRenderer, label, x + 25, y + 9, ICE, true);
             int sx = x + 25 + mc.textRenderer.getWidth(label) + 10;
             ctx.fill(sx - 5, y + 7, sx - 4, y + 19, 0xFF52718C);
             ctx.drawText(mc.textRenderer, stats, sx, y + 9, LIGHT, false);
+            HudLayout.end(ctx);
         }
 
         if (settings.updateNotifications && updates.state() == UpdateChecker.State.NEW_VERSION) {

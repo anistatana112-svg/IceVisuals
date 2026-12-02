@@ -7,7 +7,9 @@
     "ChatMixin",
     "ScoreMixin",
     "PauseMixin",
-    "TotemMixin"
+    "TotemMixin",
+    "FireOverlayMixin",
+    "OffhandMixin"
   ],
   "injectors": {
     "defaultRequire": 0
