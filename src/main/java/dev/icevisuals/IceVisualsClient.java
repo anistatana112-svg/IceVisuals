@@ -27,6 +27,7 @@ public final class IceVisualsClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         settings = IceSettings.load();
         CosmeticWorldRenderer.init();
+        TrailEffect.init();
         updates = new UpdateChecker();
         updates.check();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {

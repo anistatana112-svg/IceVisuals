@@ -21,7 +21,7 @@ final class ModuleScreen extends Screen {
  if(selected==10&&btn(c,"Выбрать сезон",x+12,y+94,130,mx,my,click)){client.setScreen(new WeatherScreen(this));return;}
  if(selected==19&&btn(c,"Стиль: "+(s.totemStyle+1),x+12,y+94,140,mx,my,click)){s.totemStyle=(s.totemStyle+1)%5;s.save();}
  if(selected==28&&btn(c,"Стиль: "+(s.handStyle+1),x+12,y+94,150,mx,my,click)){s.handStyle=(s.handStyle+1)%3;s.save();}
- if(selected==29&&btn(c,"Плотность: "+s.trailDensity,x+12,y+94,150,mx,my,click)){s.trailDensity=s.trailDensity%4+1;s.save();}
+ if(selected==29)c.drawText(textRenderer,"Неоновые кольца при прыжке",x+12,y+96,0xFF397EBA,false);
  if(selected==24&&btn(c,"Размер руки: "+Math.round(s.offhandScale*100)+"%",x+12,y+94,180,mx,my,click)){s.offhandScale=s.offhandScale>=.85f?.25f:s.offhandScale+.1f;s.save();}
  if(selected==20){for(int i=0;i<3;i++){int n=6+i*4;if(btn(c,n+" чанков",x+12+i*85,y+94,80,mx,my,click)){s.optimizationDistance=n;s.save();if(s.optimization)OptimizationProfile.apply(client,s);}}}
  if(selected==9){if(btn(c,"Размер: "+s.crosshairSize,x+12,y+94,120,mx,my,click)){s.crosshairSize=s.crosshairSize%12+1;s.save();}if(btn(c,"Зазор: "+s.crosshairGap,x+12,y+118,120,mx,my,click)){s.crosshairGap=(s.crosshairGap+1)%10;s.save();}}
