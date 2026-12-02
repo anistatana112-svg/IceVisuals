@@ -15,6 +15,8 @@ public final class CommunityClient {
  private static volatile Map<UUID,Cosmetic> players=Map.of();
  private static volatile long validUntil;
  private static long next;
+ private static String guestKey;
+ private static synchronized String guestKey() throws Exception {if(guestKey!=null)return guestKey;var p=java.nio.file.Path.of("config","icevisuals","guest.key");java.nio.file.Files.createDirectories(p.getParent());if(java.nio.file.Files.exists(p)){String k=java.nio.file.Files.readString(p).trim();if(k.matches("[a-f0-9]{64}"))return guestKey=k;}byte[] b=new byte[32];new java.security.SecureRandom().nextBytes(b);guestKey=HexFormat.of().formatHex(b);java.nio.file.Files.writeString(p,guestKey);return guestKey;}
  private static volatile boolean busy;
  private static volatile String status="";
  private static void notice(MinecraftClient m,String value){if(value.equals(status))return;status=value;m.execute(()->{if(m.player!=null&&IceVisualsClient.settings.communityEnabled)m.player.sendMessage(net.minecraft.text.Text.literal("[IceVisuals] "+value),false);});}
@@ -44,7 +46,7 @@ public final class CommunityClient {
     String nonce=challenge.get("challenge").getAsString();
     var join=new JsonObject();join.addProperty("accessToken",session.getAccessToken());join.addProperty("selectedProfile",session.getUuidOrNull().toString().replace("-",""));join.addProperty("serverId",nonce);
     var joinResponse=HTTP.send(HttpRequest.newBuilder(URI.create("https://sessionserver.mojang.com/session/minecraft/join")).timeout(Duration.ofSeconds(12)).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(join.toString())).build(),HttpResponse.BodyHandlers.discarding());
-    if(joinResponse.statusCode()!=204)throw new IllegalStateException("Minecraft session verification failed");
+    if(joinResponse.statusCode()!=204){var guest=new JsonObject();guest.addProperty("installation",guestKey());guest.addProperty("server",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(address.getBytes(StandardCharsets.UTF_8))));request("/offline/presence",guest,"");notice(m,"Community Offline: гостевой режим, ник не подтверждён");return;}
     challenge.addProperty("username",session.getUsername());
     var auth=request("/auth/verify",challenge,"");token=auth.get("token").getAsString();expires=auth.get("expires").getAsLong();
    }

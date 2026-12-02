@@ -28,6 +28,18 @@ export default {
    await env.DB.prepare("INSERT INTO verified_players(player_uuid,verified_at,last_seen_at) VALUES(?,?,?) ON CONFLICT(player_uuid) DO UPDATE SET verified_at=excluded.verified_at,last_seen_at=excluded.last_seen_at").bind(uuid,now,now).run();
    return json({verified:true,uuid,token:payload+"."+mac,expires:until});
   }
+  if(path==="/offline/presence" && request.method==="POST"){
+   if(!env.DB)return json({error:"Unavailable"},503);
+   let b;try{const raw=await request.text();if(raw.length>2048)return json({error:"Too large"},413);b=JSON.parse(raw);}catch{return json({error:"Invalid request"},400);}
+   if(!b||typeof b.installation!=="string"||!/^[a-f0-9]{64}$/.test(b.installation)||typeof b.server!=="string"||!/^[a-f0-9]{64}$/.test(b.server))return json({error:"Invalid guest"},400);
+   const id=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(b.installation))),x=>x.toString(16).padStart(2,"0")).join("");
+   const now=Math.floor(Date.now()/1000);
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS offline_presence (guest_id TEXT PRIMARY KEY, server_hash TEXT NOT NULL, updated_at INTEGER NOT NULL)").run();
+   await env.DB.prepare("DELETE FROM offline_presence WHERE updated_at<?").bind(now-120).run();
+   await env.DB.prepare("INSERT INTO offline_presence VALUES(?,?,?) ON CONFLICT(guest_id) DO UPDATE SET server_hash=excluded.server_hash,updated_at=excluded.updated_at").bind(id,b.server,now).run();
+   const rows=await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings FROM cosmetic_presence WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
+   return json({guest:true,players:rows.results});
+  }
   if(path==="/presence" && request.method==="POST"){
    if(!env.AUTH_SECRET||!env.DB)return json({error:"Unavailable"},503);
    const token=(request.headers.get("Authorization")||"").replace(/^Bearer /,"");
@@ -46,7 +58,7 @@ export default {
   if(path==="/"||path==="/health"){
    let ready=false;
    try{if(env.DB){await env.DB.prepare("SELECT player_uuid FROM verified_players LIMIT 1").all();await env.DB.prepare("SELECT player_uuid FROM cosmetic_presence LIMIT 1").all();ready=true;}}catch(e){console.error("D1 health check failed");}
-   return json({service:"IceVisuals Community",version:"1.3",status:"online",database:ready,cosmetics:false});
+   return json({service:"IceVisuals Community",version:"1.4",status:"online",database:ready,cosmetics:false});
   }
   if(path==="/online"){
    if(!env.DB)return json({error:"Database unavailable"},503);
