@@ -59,7 +59,7 @@ public final class IceVisualsClient implements ClientModInitializer {
 
     private static void open(IceVisualsScreen.Tab tab) {
         MinecraftClient client = MinecraftClient.getInstance();
-        client.execute(() -> client.setScreen(tab==IceVisualsScreen.Tab.UPDATE?new IceVisualsScreen(null,updates,tab):new ModuleScreen(null)));
+        client.execute(() -> client.setScreen(new ModuleScreen(null,tab==IceVisualsScreen.Tab.UPDATE?1:0)));
     }
 
     private static void renderWatermark(DrawContext ctx) {
