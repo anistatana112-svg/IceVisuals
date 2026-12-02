@@ -25,10 +25,10 @@ public final class CommunityClient {
  private static volatile String scope="";
  public static Cosmetic cosmetic(UUID id){return System.currentTimeMillis()<validUntil?players.get(id):null;}
  private static JsonObject request(String path,JsonObject body,String auth)throws Exception{
-  var b=HttpRequest.newBuilder(URI.create(BASE+path)).timeout(Duration.ofSeconds(12));
+  var b=HttpRequest.newBuilder(URI.create(BASE+path)).timeout(Duration.ofSeconds(30));
   if(!auth.isEmpty())b.header("Authorization","Bearer "+auth);
   if(body!=null)b.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString()));else b.GET();
-  var r=HTTP.send(b.build(),HttpResponse.BodyHandlers.ofString());
+  HttpResponse<String> r;try{r=HTTP.send(b.build(),HttpResponse.BodyHandlers.ofString());}catch(java.io.IOException e){throw new java.io.IOException("Cloudflare "+path+": "+e.getClass().getSimpleName(),e);}
   if(r.statusCode()!=200)throw new IllegalStateException("Community HTTP "+r.statusCode());
   return JsonParser.parseString(r.body()).getAsJsonObject();
  }
@@ -50,7 +50,7 @@ public final class CommunityClient {
     var challenge=request("/auth/challenge",null,"");
     String nonce=challenge.get("challenge").getAsString();
     var join=new JsonObject();join.addProperty("accessToken",session.getAccessToken());join.addProperty("selectedProfile",session.getUuidOrNull().toString().replace("-",""));join.addProperty("serverId",nonce);
-    var joinResponse=HTTP.send(HttpRequest.newBuilder(URI.create("https://sessionserver.mojang.com/session/minecraft/join")).timeout(Duration.ofSeconds(12)).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(join.toString())).build(),HttpResponse.BodyHandlers.discarding());
+    HttpResponse<Void> joinResponse;try{joinResponse=HTTP.send(HttpRequest.newBuilder(URI.create("https://sessionserver.mojang.com/session/minecraft/join")).timeout(Duration.ofSeconds(30)).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(join.toString())).build(),HttpResponse.BodyHandlers.discarding());}catch(java.io.IOException e){throw new java.io.IOException("Mojang /join: "+e.getClass().getSimpleName(),e);}
     if(joinResponse.statusCode()!=204){guest(m,address,gameUuid,crown,wings);return;}
     challenge.addProperty("username",session.getUsername());
     var auth=request("/auth/verify",challenge,"");token=auth.get("token").getAsString();expires=auth.get("expires").getAsLong();
