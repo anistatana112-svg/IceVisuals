@@ -43,6 +43,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             OptimizationProfile.tick(client,settings);
+            KeybindHud.tick(client,settings);
             TrailEffect.tick(client,settings);
             CombatEffects.tick(client,settings);
             BurstEffects.tick(client,settings);
@@ -74,6 +75,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         BurstEffects.render(ctx,mc,settings);
         UtilityModules.render(ctx,mc,settings);
         NewVisuals.render(ctx,mc,settings);
+        KeybindHud.render(ctx,mc,settings);
         if (settings.watermark) {
             String clock = LocalTime.now().format(CLOCK);
             int fps = mc.getCurrentFps();

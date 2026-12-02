@@ -11,6 +11,7 @@ public final class IceSettings {
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("icevisuals.json");
     public boolean watermark = true;
+ public boolean keybindHud=true; public java.util.Map<String,Integer> binds=new java.util.HashMap<>();
  public boolean handAnimations=false,trails=false; public int handStyle=0,trailDensity=2;
  public boolean cosmeticCrown=false,cosmeticWings=false;
  public boolean smallOffhand=false,noFire=false; public float offhandScale=.55f;
@@ -33,7 +34,7 @@ public final class IceSettings {
             Files.createDirectories(FILE.getParent());
             if (Files.exists(FILE)) {
                 IceSettings saved = JSON.fromJson(Files.readString(FILE), IceSettings.class);
-                if (saved != null) { if(saved.positions==null)saved.positions=new java.util.HashMap<>(); if(saved.scales==null)saved.scales=new java.util.HashMap<>(); saved.handStyle=Math.floorMod(saved.handStyle,3); saved.trailDensity=Math.max(1,Math.min(4,saved.trailDensity)); saved.particleLife=Math.max(50,Math.min(3000,saved.particleLife)); saved.particleSize=Math.max(1,Math.min(12,saved.particleSize)); return saved; }
+                if (saved != null) { if(saved.binds==null)saved.binds=new java.util.HashMap<>(); if(saved.positions==null)saved.positions=new java.util.HashMap<>(); if(saved.scales==null)saved.scales=new java.util.HashMap<>(); saved.handStyle=Math.floorMod(saved.handStyle,3); saved.trailDensity=Math.max(1,Math.min(4,saved.trailDensity)); saved.particleLife=Math.max(50,Math.min(3000,saved.particleLife)); saved.particleSize=Math.max(1,Math.min(12,saved.particleSize)); return saved; }
             }
         } catch (Exception e) {
             LoggerFactory.getLogger("IceVisuals").warn("Unable to read config", e);
