@@ -43,6 +43,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             OptimizationProfile.tick(client,settings);
+            PcAnalysis.tick(client,settings);
             CommunityClient.tick(client,settings);
             KeybindHud.tick(client,settings);
             TrailEffect.tick(client,settings);
