@@ -42,11 +42,13 @@ public final class CommunityClient {
   var server=m.getCurrentServerEntry();
   if(!s.communityEnabled||m.player==null||server==null){scope="";synchronized(lastSeen){lastSeen.clear();}players=Map.of();validUntil=0;token="";expires=0;status="";return;}
   String address=canonical(server.address);
+  if(m.getNetworkHandler()!=null){var connection=m.getNetworkHandler().getConnection();if(connection.getAddress() instanceof java.net.InetSocketAddress endpoint&&endpoint.getAddress()!=null){address=endpoint.getAddress().getHostAddress()+":"+endpoint.getPort();}}
+  final String groupAddress=address;
   if(!address.equals(scope)){scope=address;synchronized(lastSeen){lastSeen.clear();}players=Map.of();validUntil=0;next=0;}
   long now=System.currentTimeMillis();if(busy||now<next)return;next=now+10000;busy=true;
   var session=m.getSession();var gameUuid=m.player.getUuid();boolean crown=s.cosmeticCrown,wings=s.cosmeticWings;
   CompletableFuture.runAsync(()->{try{
-   if(gameUuid.version()==3){guest(m,address,gameUuid,crown,wings);return;}
+   if(gameUuid.version()==3){guest(m,groupAddress,gameUuid,crown,wings);return;}
    if(token.isEmpty()||expires<System.currentTimeMillis()/1000+60){
     notice(m,"Проверка игровой сессии…");
     var challenge=request("/auth/challenge",null,"");
@@ -57,8 +59,8 @@ public final class CommunityClient {
     challenge.addProperty("username",session.getUsername());
     var auth=request("/auth/verify",challenge,"");token=auth.get("token").getAsString();expires=auth.get("expires").getAsLong();
    }
-   var body=new JsonObject();body.addProperty("server",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(address.getBytes(StandardCharsets.UTF_8))));body.addProperty("crown",crown);body.addProperty("wings",wings);
-   var response=request("/presence",body,token);accept(response,address);notice(m,"Community подключён. Игроков на сервере: "+players.size());
+   var body=new JsonObject();body.addProperty("server",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(groupAddress.getBytes(StandardCharsets.UTF_8))));body.addProperty("crown",crown);body.addProperty("wings",wings);
+   var response=request("/presence",body,token);accept(response,groupAddress);notice(m,"Community подключён. Игроков на сервере: "+players.size());
   }catch(Exception e){token="";expires=0;notice(m,"Ошибка Community: "+(e instanceof IllegalStateException?e.getMessage():e.getClass().getSimpleName()+": "+java.util.Objects.toString(e.getMessage(),"нет подробностей")));org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Community sync failed",e);}finally{busy=false;}});
  }
 }
