@@ -33,8 +33,8 @@ final class CosmeticWorldRenderer {
  float t=ctx.tickCounter().getTickProgress(false);var cam=ctx.camera().getCameraPos();var faces=new ArrayList<Face>();
  for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showCrown=p==m.player?s.cosmeticCrown:remote!=null&&remote.crown(),showWings=p==m.player?s.cosmeticWings:remote!=null&&remote.wings();if(!showCrown&&!showWings)continue;var pos=p.getLerpedPos(t);
  var root=new Matrix4f().translation((float)(pos.x-cam.x),(float)(pos.y-cam.y),(float)(pos.z-cam.z));
- if(showCrown){var head=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.12f,0).rotateY((float)Math.toRadians(-p.getHeadYaw())).rotateX((float)Math.toRadians(p.getPitch(t)));crownMesh(faces,head);}
- if(showWings){var body=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.38f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.17f);float flap=(float)Math.sin((p.age+t)*.12)*.16f;for(int side:new int[]{-1,1}){var wing=new Matrix4f(body).translate(side*.13f,0,0).rotateY(side*(.20f+flap));wingMesh(faces,wing,side);}}
+ if(showCrown){var head=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.12f,0).rotateY((float)Math.toRadians(-p.getHeadYaw())).rotateX((float)Math.toRadians(p.getPitch(t)));if(p==m.player&&s.headStyle==1){for(int i=0;i<32;i++){float a=i*(float)Math.PI/16,b=(i+1)*(float)Math.PI/16;quad(faces,head,0xFF00E5FF,v(.35f*(float)Math.cos(a),.42f,.35f*(float)Math.sin(a)),v(.35f*(float)Math.cos(b),.42f,.35f*(float)Math.sin(b)),v(.29f*(float)Math.cos(b),.42f,.29f*(float)Math.sin(b)),v(.29f*(float)Math.cos(a),.42f,.29f*(float)Math.sin(a)));}}else if(p==m.player&&s.headStyle==2){for(int side:new int[]{-1,1})crystal(faces,head,side*.23f,.18f,0,side*.13f,.36f,-.08f,.09f,0xFF9CFFFF,0xFF00A8E8);}else crownMesh(faces,head);}
+ if(showWings){var body=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.38f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.17f);float flap=(float)Math.sin((p.age+t)*.12)*.16f;for(int side:new int[]{-1,1}){var wing=new Matrix4f(body).translate(side*.13f,0,0).rotateY(side*(.20f+flap));styledWing(faces,wing,side,p==m.player?s.wingStyle:0);}}
 
  }
  frame=List.copyOf(faces);
@@ -53,6 +53,12 @@ final class CosmeticWorldRenderer {
  var axis=new Vector3f(dx,dy,dz);var u=new Vector3f(-dy,dx,0).normalize().mul(width);var w=new Vector3f(axis).cross(u).normalize().mul(width*.65f);
  var base=new Vector3f(x,y,z);var center=new Vector3f(base).fma(.30f,axis);var tip=new Vector3f(base).add(axis);float[][] ring=new float[4][];for(int i=0;i<4;i++){var q=new Vector3f(center).add(i==0?u:i==1?w:i==2?new Vector3f(u).negate():new Vector3f(w).negate());ring[i]=v(q.x,q.y,q.z);}
  float[] b=v(x,y,z),t=v(tip.x,tip.y,tip.z);for(int i=0;i<4;i++){int c=i%2==0?light:dark;quad(out,m,c,b,ring[i],ring[(i+1)%4],b);quad(out,m,c,ring[i],t,ring[(i+1)%4],ring[i]);}}
+ private static void styledWing(List<Face> out,Matrix4f m,int side,int style){
+ if(style==0){wingMesh(out,m,side);return;}
+ int light=style==3?0xFFFFCE78:0xFF9CFFFF,dark=style==3?0xFFFF7040:0xFF00A8E8;
+ if(style==1){for(int i=0;i<5;i++){float k=i/4f;crystal(out,m,0,0,0,side*(.8f-k*.2f),.65f-k*1.25f,-.18f,.035f,light,dark);}for(int i=0;i<4;i++){float k=i/4f,l=(i+1)/4f;quad(out,m,dark,v(0,0,0),v(side*(.8f-k*.2f),.65f-k*1.25f,-.18f),v(side*(.8f-l*.2f),.65f-l*1.25f,-.18f),v(0,0,0));}return;}
+ for(int i=0;i<9;i++){float k=i/8f;crystal(out,m,side*k*.35f,.12f,-.06f,side*(.68f-k*.2f),.7f-k*1.3f,-.12f,style==2?.045f:.09f,light,dark);}
+ }
  private static void wingMesh(List<Face> out,Matrix4f m,int side){
  for(int i=0;i<7;i++){float k=i/6f;crystal(out,m,side*(.04f+k*.33f),.08f+k*.16f,-.04f-k*.12f,side*(.62f-k*.14f),.65f-k*1.12f,-.16f-k*.12f,.075f,0xFFBDEFFF,0xFF397EBA);}
  for(int i=0;i<5;i++){float k=i/4f;crystal(out,m,side*(.12f+k*.28f),-.02f,-.13f,side*(.39f-k*.10f),-.34f-k*.28f,-.18f,.055f,0xFF73D7F4,0xFF23558E);}
