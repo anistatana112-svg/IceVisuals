@@ -14,6 +14,7 @@ public final class CommunityClient {
  private static final HttpClient HTTP=HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(8)).build();
  private static volatile Map<UUID,Cosmetic> players=Map.of();
  private static volatile long validUntil;
+ private static final Map<UUID,Long> lastSeen=new HashMap<>();
  private static long next;
  private static String guestKey;
  private static synchronized String guestKey() throws Exception {if(guestKey!=null)return guestKey;var p=java.nio.file.Path.of("config","icevisuals","guest.key");java.nio.file.Files.createDirectories(p.getParent());if(java.nio.file.Files.exists(p)){String k=java.nio.file.Files.readString(p).trim();if(k.matches("[a-f0-9]{64}"))return guestKey=k;}byte[] b=new byte[32];new java.security.SecureRandom().nextBytes(b);guestKey=HexFormat.of().formatHex(b);java.nio.file.Files.writeString(p,guestKey);return guestKey;}
@@ -34,14 +35,14 @@ public final class CommunityClient {
  }
  private static void accept(JsonObject response,String address){var result=new HashMap<UUID,Cosmetic>();
    for(var item:response.getAsJsonArray("players")){var p=item.getAsJsonObject();String u=p.get("uuid").getAsString().replace("-","").toLowerCase(Locale.ROOT);if(!u.matches("[a-f0-9]{32}"))continue;UUID id=UUID.fromString(u.replaceFirst("(.{8})(.{4})(.{4})(.{4})(.{12})","$1-$2-$3-$4-$5"));result.put(id,new Cosmetic(p.get("crown").getAsInt()!=0,p.get("wings").getAsInt()!=0,p.has("guest")&&p.get("guest").getAsInt()!=0));}
-   if(address.equals(scope)&&IceVisualsClient.settings.communityEnabled){players=Map.copyOf(result);validUntil=System.currentTimeMillis()+120000;}}
+   if(address.equals(scope)&&IceVisualsClient.settings.communityEnabled){synchronized(lastSeen){long now=System.currentTimeMillis();var merged=new HashMap<UUID,Cosmetic>(players);for(var e:result.entrySet()){merged.put(e.getKey(),e.getValue());lastSeen.put(e.getKey(),now);}merged.keySet().removeIf(id->now-lastSeen.getOrDefault(id,0L)>45000);lastSeen.keySet().retainAll(merged.keySet());players=Map.copyOf(merged);validUntil=now+120000;}}}
  private static String canonical(String raw){String a=raw.trim().toLowerCase(Locale.ROOT);if(a.endsWith(":25565"))a=a.substring(0,a.length()-6);if(a.endsWith("."))a=a.substring(0,a.length()-1);return a;}
  private static void guest(MinecraftClient m,String address,UUID gameUuid,boolean crown,boolean wings)throws Exception{var guest=new JsonObject();guest.addProperty("installation",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest((guestKey()+":"+gameUuid).getBytes(StandardCharsets.UTF_8))));guest.addProperty("server",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(address.getBytes(StandardCharsets.UTF_8))));guest.addProperty("uuid",gameUuid.toString().replace("-",""));guest.addProperty("crown",crown);guest.addProperty("wings",wings);var response=request("/offline/presence",guest,"");accept(response,address);notice(m,"Community Offline: игроков в группе "+players.size()+" (включая себя)");m.execute(()->{if(m.world==null)return;long matched=m.world.getPlayers().stream().filter(p->cosmetic(p.getUuid())!=null).count();org.slf4j.LoggerFactory.getLogger("IceVisuals").info("Community: received={}, matchedWorldPlayers={}, scope={}",players.size(),matched,address);});}
  static void tick(MinecraftClient m,IceSettings s){
   var server=m.getCurrentServerEntry();
-  if(!s.communityEnabled||m.player==null||server==null){scope="";players=Map.of();validUntil=0;token="";expires=0;status="";return;}
+  if(!s.communityEnabled||m.player==null||server==null){scope="";synchronized(lastSeen){lastSeen.clear();}players=Map.of();validUntil=0;token="";expires=0;status="";return;}
   String address=canonical(server.address);
-  if(!address.equals(scope)){scope=address;players=Map.of();validUntil=0;next=0;}
+  if(!address.equals(scope)){scope=address;synchronized(lastSeen){lastSeen.clear();}players=Map.of();validUntil=0;next=0;}
   long now=System.currentTimeMillis();if(busy||now<next)return;next=now+10000;busy=true;
   var session=m.getSession();var gameUuid=m.player.getUuid();boolean crown=s.cosmeticCrown,wings=s.cosmeticWings;
   CompletableFuture.runAsync(()->{try{
