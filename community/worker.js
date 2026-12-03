@@ -65,7 +65,7 @@ export default {
   if(path==="/"||path==="/health"){
    let ready=false;
    try{if(env.DB){await env.DB.prepare("SELECT player_uuid FROM verified_players LIMIT 1").all();await env.DB.prepare("SELECT player_uuid FROM cosmetic_presence LIMIT 1").all();ready=true;}}catch(e){console.error("D1 health check failed");}
-   return json({service:"IceVisuals Community",version:"1.7",status:"online",database:ready,cosmetics:false});
+   return json({service:"IceVisuals Community",version:"1.8",status:"online",database:ready,cosmetics:false});
   }
   if(path==="/online"){
    if(!env.DB)return json({error:"Database unavailable"},503);
