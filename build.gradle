@@ -31,7 +31,7 @@ tasks.register('importCosmetics') {
     outputs.dir(cosmeticsDir)
     doLast {
         def archive = new File(temporaryDir, 'AresStaff.jar')
-        new URI('https://github.com/anistatana112-svg/AresStaff/releases/download/1.7.18/AresStaff_1.21.11.jar').toURL().withInputStream { input -> archive.withOutputStream { it << input } }
+        new URI('https://github.com/anistatana112-svg/AresStaff/releases/download/1.6.18/AresStaff_1.21.11.jar').toURL().withInputStream { input -> archive.withOutputStream { it << input } }
         def hashes = [
           'LICENSE_arestaff':'1126322e2cc8d165adc4c792eeb195717de2bcc7b39be1ce77959d78e87ef685',
           'assets/arestaff/models/cosmetic/crown.json':'4f8f0ddcc3f8d68e05201cc06473ec1bd482815890e35e4168f8f53b6324b962',
