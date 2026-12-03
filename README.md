@@ -6,7 +6,7 @@
 
 [Скачать](https://github.com/anistatana112-svg/IceVisuals/releases) · [Сборки](https://github.com/anistatana112-svg/IceVisuals/actions) · [Telegram](https://t.me/IceVisualsIV)
 
-## Возможности v1.5
+## Возможности v1.6
 
 Community: добровольное подключение через ПКМ, проверка игровой сессии, уведомления в чате, снежинка в TAB и синхронизация косметики. Требуется лицензионная сессия Minecraft; работа между клиентами пока не подтверждена.
 
