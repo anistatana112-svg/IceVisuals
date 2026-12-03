@@ -33,7 +33,7 @@ final class CosmeticsScreen extends Screen {
  if(category<2){boolean enabled=category==0?s.cosmeticCrown:s.cosmeticWings;FrostShape.round(c,rx+5,top+25,right-10,112,7,enabled?0xFFB5F6FF:0xFFFFFFFF);preview(c,rx+(right-66)/2,top+31,category==0);c.drawText(textRenderer,textRenderer.trimToWidth(category==0?"Crystal Crown":"Crystal Wings",right-16),rx+8,top+98,0xFF20384D,false);if(button(c,enabled?"Снять":"Надеть",rx+8,top+111,right-16,mx,my,click,enabled)){if(category==0)s.cosmeticCrown=!enabled;else s.cosmeticWings=!enabled;s.save();}if(button(c,category==0?new String[]{"Корона","Нимб","Рога"}[Math.floorMod(s.headStyle,3)]:new String[]{"Кристалл","Дракон","Кибер","Феникс","Ангел"}[Math.floorMod(s.wingStyle,5)],rx+8,top+139,right-16,mx,my,click,false)){if(category==0)s.headStyle=Math.floorMod(s.headStyle+1,3);else s.wingStyle=Math.floorMod(s.wingStyle+1,5);s.save();}}else c.drawText(textRenderer,"Пока пусто",rx+6,top+30,0xFF536F83,false);
  }
  private static void preview(DrawContext c,int x,int y,boolean crown){
- FrostShape.round(c,x,y,66,62,6,0xFF20384D);
+ FrostShape.round(c,x,y,66,62,8,0xFF20384D);
  if(crown){c.fill(x+13,y+35,x+53,y+44,0xFFE9B84C);c.fill(x+13,y+35,x+53,y+37,0xFFFFDE82);for(int i=0;i<3;i++){int cx=x+19+i*14;for(int k=0;k<16;k++){int half=Math.min(k,15-k)/2+1;c.fill(cx-half,y+19+k,cx+half+1,y+20+k,0xFF9CFFFF);c.fill(cx,y+19+k,cx+half+1,y+20+k,0xFF00A8E8);}}}
  else{for(int side:new int[]{-1,1})for(int i=0;i<7;i++){int bx=x+33+side*(4+i*2),by=y+28+i;int dx=side*(23-i*2),dy=-19+i*6;for(int k=0;k<20;k++){float t=k/19f;int px=bx+Math.round(dx*t),py=by+Math.round(dy*t),r=Math.max(1,Math.round(3*(1-t)));c.fill(px-r,py-r,px+r+1,py+r+1,0xFF00A8E8);c.fill(px-r,py-r,px+1,py+1,0xFF9CFFFF);}}}
  }
