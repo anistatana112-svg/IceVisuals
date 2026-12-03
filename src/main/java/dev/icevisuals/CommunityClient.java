@@ -55,7 +55,7 @@ public final class CommunityClient {
     String nonce=challenge.get("challenge").getAsString();
     var join=new JsonObject();join.addProperty("accessToken",session.getAccessToken());join.addProperty("selectedProfile",session.getUuidOrNull().toString().replace("-",""));join.addProperty("serverId",nonce);
     HttpResponse<Void> joinResponse;try{joinResponse=HTTP.send(HttpRequest.newBuilder(URI.create("https://sessionserver.mojang.com/session/minecraft/join")).timeout(Duration.ofSeconds(30)).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(join.toString())).build(),HttpResponse.BodyHandlers.discarding());}catch(java.io.IOException e){throw new java.io.IOException("Mojang /join: "+e.getClass().getSimpleName(),e);}
-    if(joinResponse.statusCode()!=204){guest(m,address,gameUuid,crown,wings);return;}
+    if(joinResponse.statusCode()!=204){guest(m,groupAddress,gameUuid,crown,wings);return;}
     challenge.addProperty("username",session.getUsername());
     var auth=request("/auth/verify",challenge,"");token=auth.get("token").getAsString();expires=auth.get("expires").getAsLong();
    }
