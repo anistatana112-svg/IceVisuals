@@ -55,16 +55,18 @@ final class CosmeticWorldRenderer {
  float[] b=v(x,y,z),t=v(tip.x,tip.y,tip.z);for(int i=0;i<4;i++){int c=i%2==0?light:dark;quad(out,m,c,b,ring[i],ring[(i+1)%4],b);quad(out,m,c,ring[i],t,ring[(i+1)%4],ring[i]);}}
  private static void styledWing(List<Face> out,Matrix4f m,int side,int style){
  if(style==0){wingMesh(out,m,side);return;}
+ if(style==2){for(int i=0;i<5;i++){float k=i/4f;var joint=new Matrix4f(m).translate(side*k*.14f,.22f-k*.12f,-.04f);crystal(out,joint,0,0,0,side*.52f,.30f-k*.48f,-.13f,.065f,0xFF00E5FF,0xFF243E58);crystal(out,joint,side*.19f,0,-.02f,side*.25f,-.22f,-.12f,.035f,0xFFBDFBFF,0xFF0089B8);}return;}
+ if(style==4){for(int i=0;i<12;i++){float k=i/11f;crystal(out,m,side*(.04f+k*.40f),.18f-k*.14f,-.04f,side*(.55f-k*.16f),.48f-k*1.12f,-.10f,.085f,0xFFF2FFFF,0xFF80CDE8);}return;}
  int light=style==3?0xFFFFCE78:0xFF9CFFFF,dark=style==3?0xFFFF7040:0xFF00A8E8;
  if(style==1){for(int i=0;i<5;i++){float k=i/4f;crystal(out,m,0,0,0,side*(.8f-k*.2f),.65f-k*1.25f,-.18f,.035f,light,dark);}for(int i=0;i<4;i++){float k=i/4f,l=(i+1)/4f;quad(out,m,dark,v(0,0,0),v(side*(.8f-k*.2f),.65f-k*1.25f,-.18f),v(side*(.8f-l*.2f),.65f-l*1.25f,-.18f),v(0,0,0));}return;}
  for(int i=0;i<9;i++){float k=i/8f;crystal(out,m,side*k*.35f,.12f,-.06f,side*(.68f-k*.2f),.7f-k*1.3f,-.12f,style==2?.045f:.09f,light,dark);}
  }
  private static void wingMesh(List<Face> out,Matrix4f m,int side){
- for(int i=0;i<7;i++){float k=i/6f;crystal(out,m,side*(.04f+k*.33f),.08f+k*.16f,-.04f-k*.12f,side*(.62f-k*.14f),.65f-k*1.12f,-.16f-k*.12f,.075f,0xFFBDEFFF,0xFF397EBA);}
+ for(int i=0;i<7;i++){float k=i/6f;crystal(out,m,side*(.04f+k*.33f),.08f+k*.16f,-.04f-k*.12f,side*(.62f-k*.14f),.65f-k*1.12f,-.16f-k*.12f,.075f,0xFF9CFFFF,0xFF00A8E8);}
  for(int i=0;i<5;i++){float k=i/4f;crystal(out,m,side*(.12f+k*.28f),-.02f,-.13f,side*(.39f-k*.10f),-.34f-k*.28f,-.18f,.055f,0xFF73D7F4,0xFF23558E);}
  }
  private static void crownMesh(List<Face> out,Matrix4f m){
- for(int i=0;i<4;i++){var side=new Matrix4f(m).rotateY(i*(float)Math.PI/2);float y=.19f,z=.265f;quad(out,side,0xFFE9B84C,v(-.27f,y,z),v(.27f,y,z),v(.27f,y+.08f,z),v(-.27f,y+.08f,z));quad(out,side,0xFFFFDE82,v(-.27f,y+.08f,z),v(.27f,y+.08f,z),v(.27f,y+.08f,z-.035f),v(-.27f,y+.08f,z-.035f));crystal(out,side,0,y+.06f,z,0,.19f,0,.055f,0xFFBDEFFF,0xFF397EBA);}
+ for(int i=0;i<4;i++){var side=new Matrix4f(m).rotateY(i*(float)Math.PI/2);float y=.19f,z=.265f;quad(out,side,0xFFE9B84C,v(-.27f,y,z),v(.27f,y,z),v(.27f,y+.08f,z),v(-.27f,y+.08f,z));quad(out,side,0xFFFFDE82,v(-.27f,y+.08f,z),v(.27f,y+.08f,z),v(.27f,y+.08f,z-.035f),v(-.27f,y+.08f,z-.035f));crystal(out,side,0,y+.06f,z,0,.19f,0,.055f,0xFF9CFFFF,0xFF00A8E8);}
  }
  private static void emit(List<Face> out,Matrix4f m,Element e,boolean crown){
  m=new Matrix4f(m);if(e.rotation!=null&&e.rotation.has("origin")&&e.rotation.has("axis")&&e.rotation.has("angle")){float[] o=arr(e.rotation.getAsJsonArray("origin"));float ox=(o[0]-8)/16,oy=o[1]/16,oz=(o[2]-8)/16;float angle=(float)Math.toRadians(e.rotation.get("angle").getAsFloat());m.translate(ox,oy,oz);switch(e.rotation.get("axis").getAsString()){case "x"->m.rotateX(angle);case "y"->m.rotateY(angle);case "z"->m.rotateZ(angle);}m.translate(-ox,-oy,-oz);}
