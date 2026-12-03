@@ -54,12 +54,22 @@ final class CosmeticWorldRenderer {
  for(int i=0;i<7;i++){float k=i/6f;crystal(out,m,side*(.04f+k*.33f),.08f+k*.16f,-.04f-k*.12f,side*(.62f-k*.14f),.65f-k*1.12f,-.16f-k*.12f,.075f,0xFF9CFFFF,0xFF00A8E8);}
  for(int i=0;i<5;i++){float k=i/4f;crystal(out,m,side*(.12f+k*.28f),-.02f,-.13f,side*(.39f-k*.10f),-.34f-k*.28f,-.18f,.055f,0xFF73D7F4,0xFF23558E);}
  }
+ private record PreviewKey(int scale,int angle,boolean head,int style){}
+ private record Span(int x,int y,int end,int color){}
+ private static final java.util.Map<PreviewKey,List<Span>> PREVIEWS=new java.util.LinkedHashMap<>(64,.75f,true){protected boolean removeEldestEntry(java.util.Map.Entry<PreviewKey,List<Span>> e){return size()>96;}};
  static void preview(net.minecraft.client.gui.DrawContext c,int x,int y,float scale,float angle,boolean head,int style){
+ int size=Math.max(1,Math.round(scale)),step=Math.floorMod(Math.round(angle*24/(float)(2*Math.PI)),24);var key=new PreviewKey(size,step,head,style);
+ var spans=PREVIEWS.computeIfAbsent(key,k->buildPreview(k.scale,k.angle*(float)(2*Math.PI/24),k.head,k.style));
+ for(var span:spans)c.fill(x+span.x,y+span.y,x+span.end,y+span.y+1,span.color);
+ }
+ private static List<Span> buildPreview(float scale,float angle,boolean head,int style){
+ int x=0,y=0;var spans=new ArrayList<Span>();
  var faces=new ArrayList<Face>();var m=new Matrix4f().rotateY(angle).rotateX(.12f);
  if(head){if(style==0)crownMesh(faces,m);else if(style==1){for(int i=0;i<32;i++){float a=i*(float)Math.PI/16,b=(i+1)*(float)Math.PI/16;quad(faces,m,0xFF00E5FF,v(.35f*(float)Math.cos(a),.42f,.35f*(float)Math.sin(a)),v(.35f*(float)Math.cos(b),.42f,.35f*(float)Math.sin(b)),v(.29f*(float)Math.cos(b),.42f,.29f*(float)Math.sin(b)),v(.29f*(float)Math.cos(a),.42f,.29f*(float)Math.sin(a)));}}else for(int side:new int[]{-1,1})crystal(faces,m,side*.23f,.18f,0,side*.13f,.36f,-.08f,.09f,0xFF9CFFFF,0xFF00A8E8);}
  else for(int side:new int[]{-1,1})styledWing(faces,new Matrix4f(m).translate(side*.13f,0,0).rotateY(side*.2f),side,style);
  faces.sort(java.util.Comparator.comparingDouble(f->(f.points[2]+f.points[5]+f.points[8]+f.points[11])/4.0));
- for(var f:faces){float[] px=new float[4],py=new float[4];float lo=Float.MAX_VALUE,hi=-Float.MAX_VALUE;for(int i=0;i<4;i++){px[i]=x+f.points[i*3]*scale;py[i]=y-f.points[i*3+1]*scale;lo=Math.min(lo,py[i]);hi=Math.max(hi,py[i]);}for(int row=(int)Math.floor(lo);row<hi;row++){float l=Float.MAX_VALUE,r=-Float.MAX_VALUE;for(int i=0;i<4;i++){int j=(i+1)%4;float yy=row+.5f;if((py[i]<=yy&&py[j]>yy)||(py[j]<=yy&&py[i]>yy)){float xx=px[i]+(px[j]-px[i])*(yy-py[i])/(py[j]-py[i]);l=Math.min(l,xx);r=Math.max(r,xx);}}if(l<r)c.fill((int)Math.floor(l),row,(int)Math.ceil(r),row+1,f.color);}}
+ for(var f:faces){float[] px=new float[4],py=new float[4];float lo=Float.MAX_VALUE,hi=-Float.MAX_VALUE;for(int i=0;i<4;i++){px[i]=x+f.points[i*3]*scale;py[i]=y-f.points[i*3+1]*scale;lo=Math.min(lo,py[i]);hi=Math.max(hi,py[i]);}for(int row=(int)Math.floor(lo);row<hi;row++){float l=Float.MAX_VALUE,r=-Float.MAX_VALUE;for(int i=0;i<4;i++){int j=(i+1)%4;float yy=row+.5f;if((py[i]<=yy&&py[j]>yy)||(py[j]<=yy&&py[i]>yy)){float xx=px[i]+(px[j]-px[i])*(yy-py[i])/(py[j]-py[i]);l=Math.min(l,xx);r=Math.max(r,xx);}}if(l<r)spans.add(new Span((int)Math.floor(l),row,(int)Math.ceil(r),f.color));}}
+ int extent=(int)Math.ceil(scale*3)+4;int side=extent*2+1;int[] pixels=new int[side*side];for(var span:spans){int yy=span.y+extent;if(yy<0||yy>=side)continue;for(int xx=Math.max(-extent,span.x);xx<Math.min(extent+1,span.end);xx++)pixels[yy*side+xx+extent]=span.color;}spans.clear();for(int yy=0;yy<side;yy++){int xx=0;while(xx<side){int col=pixels[yy*side+xx],start=xx++;while(xx<side&&pixels[yy*side+xx]==col)xx++;if(col!=0)spans.add(new Span(start-extent,yy-extent,xx-extent,col));}}return List.copyOf(spans);
  }
  private static void crownMesh(List<Face> out,Matrix4f m){
  for(int i=0;i<4;i++){var side=new Matrix4f(m).rotateY(i*(float)Math.PI/2);float y=.19f,z=.265f;quad(out,side,0xFFE9B84C,v(-.27f,y,z),v(.27f,y,z),v(.27f,y+.08f,z),v(-.27f,y+.08f,z));quad(out,side,0xFFFFDE82,v(-.27f,y+.08f,z),v(.27f,y+.08f,z),v(.27f,y+.08f,z-.035f),v(-.27f,y+.08f,z-.035f));crystal(out,side,0,y+.06f,z,0,.19f,0,.055f,0xFF9CFFFF,0xFF00A8E8);}
