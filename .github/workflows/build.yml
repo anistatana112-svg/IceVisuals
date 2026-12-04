@@ -22,24 +22,24 @@ jobs:
         run: gradle --no-daemon build
       - name: Verify authentication classes in release JAR
         run: |
-          jar tf build/libs/IceVisuals-Free-1.0.5.jar > /tmp/icevisuals-jar.txt
+          jar tf build/libs/IceVisuals-Free-1.0.6.jar > /tmp/icevisuals-jar.txt
           grep -Fx 'dev/icevisuals/LoginScreen.class' /tmp/icevisuals-jar.txt
           grep -Fx 'dev/icevisuals/PlusAccess.class' /tmp/icevisuals-jar.txt
-          javap -p -classpath build/libs/IceVisuals-Free-1.0.5.jar dev.icevisuals.IceVisualsClient | grep -F handleMenuKey
+          javap -p -classpath build/libs/IceVisuals-Free-1.0.6.jar dev.icevisuals.IceVisualsClient | grep -F handleMenuKey
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-Free-1.0.5-Fabric-1.21.11
+          name: IceVisuals-Free-1.0.6-Fabric-1.21.11
           path: |
             build/libs/IceVisuals-*.jar
             !build/libs/*-sources.jar
             !build/libs/*-dev.jar
           if-no-files-found: error
 
-      - name: Publish Free v1.0.5 once after successful build
+      - name: Publish Free v1.0.6 once after successful build
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view free-v1.0.5 >/dev/null 2>&1; then
-            gh release create free-v1.0.5 build/libs/IceVisuals-Free-1.0.5.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.0.5" --notes "Fabric 1.21.11 / Java 21. Free: визуальные модули, HUD, GitHub-обновления. Диагностика HTTPS авторизации, HTTP/1.1, увеличенный таймаут, блокировка модулей до входа, 150 ₽ / 30 дней. Требуется актуальный Worker сайта и Community." --latest
+          if ! gh release view free-v1.0.6 >/dev/null 2>&1; then
+            gh release create free-v1.0.6 build/libs/IceVisuals-Free-1.0.6.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.0.6" --notes "Fabric 1.21.11 / Java 21. Free: визуальные модули, HUD, GitHub-обновления. Новый HTTPS транспорт авторизации, диагностика SocketException, резервное прямое подключение, 150 ₽ / 30 дней. Требуется актуальный Worker сайта и Community." --latest
           fi

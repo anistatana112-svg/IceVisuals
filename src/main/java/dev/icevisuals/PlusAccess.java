@@ -12,7 +12,47 @@ public final class PlusAccess {
  public static final String ACCOUNT_URL="https://icevisualss.pages.dev/account";
  private static final String API="https://icevisualss.pages.dev/api/client/";
  private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("icevisuals").resolve("account.session");
- private static final HttpClient HTTP=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).version(HttpClient.Version.HTTP_1_1).followRedirects(HttpClient.Redirect.NEVER).build();
+ private static final java.util.concurrent.ExecutorService AUTH_IO=java.util.concurrent.Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"IceVisuals-HTTPS");t.setDaemon(true);return t;});
+ private record Reply(int statusCode,String body){}
+ private static java.util.concurrent.CompletableFuture<Reply> request(String action,String json,String bearer){
+  return java.util.concurrent.CompletableFuture.supplyAsync(()->{
+   try{return https(action,json,bearer,false);}
+   catch(java.io.IOException first){
+    org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Account {} primary HTTPS: {} ({})",action,first.getClass().getSimpleName(),socketDetail(first));
+    // Retry transport failures once over an independent HTTPS connection.
+    // Do not retry TLS certificate errors or HTTP authentication responses.
+    if(first instanceof javax.net.ssl.SSLException)throw new java.util.concurrent.CompletionException(first);
+    try{return https(action,json,bearer,true);}catch(java.io.IOException second){throw new java.util.concurrent.CompletionException(second);}
+   }
+  },AUTH_IO);
+ }
+ private static Reply https(String action,String json,String bearer,boolean direct)throws java.io.IOException{
+  var url=URI.create(API+action).toURL();
+  var c=(javax.net.ssl.HttpsURLConnection)(direct?url.openConnection(java.net.Proxy.NO_PROXY):url.openConnection());
+  try{
+   c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setInstanceFollowRedirects(false);
+   c.setRequestMethod("POST");c.setDoOutput(true);c.setUseCaches(false);
+   c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Accept","application/json");
+   c.setRequestProperty("User-Agent","IceVisuals/1.0.6");c.setRequestProperty("Connection","close");
+   if(!bearer.isEmpty())c.setRequestProperty("Authorization","Bearer "+bearer);
+   byte[] bytes=json.getBytes(java.nio.charset.StandardCharsets.UTF_8);c.setFixedLengthStreamingMode(bytes.length);
+   try(var out=c.getOutputStream()){out.write(bytes);}
+   int status=c.getResponseCode();var in=status>=400?c.getErrorStream():c.getInputStream();
+   if(in==null)return new Reply(status,"");
+   try(in){byte[] data=in.readNBytes(65537);if(data.length>65536)throw new java.io.IOException("Response too large");return new Reply(status,new String(data,java.nio.charset.StandardCharsets.UTF_8));}
+  }finally{c.disconnect();}
+ }
+ private static String socketDetail(Throwable t){
+  String m=java.util.Objects.toString(t.getMessage(),"").toLowerCase(java.util.Locale.ROOT);
+  if(m.contains("reset"))return "connection reset";
+  if(m.contains("timed out")||m.contains("timeout"))return "timeout";
+  if(m.contains("refused"))return "connection refused";
+  if(m.contains("unreachable"))return "network unreachable";
+  if(m.contains("closed"))return "socket closed";
+  if(m.contains("abort"))return "connection aborted";
+  if(m.contains("broken pipe"))return "broken pipe";
+  return "unspecified";
+ }
  private static volatile String token="",hwid="",status="Войдите в аккаунт",nick="",proof="";
  private static volatile long expires,lease,next;
  private static volatile boolean linked,busy;
@@ -28,11 +68,12 @@ public final class PlusAccess {
  private static String networkError(Throwable error){
   Throwable cause=error;while(cause.getCause()!=null&&cause.getCause()!=cause)cause=cause.getCause();
   // Never log the request, headers, body, login credentials, or token.
-  org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Account HTTPS request failed: {}",cause.getClass().getName());
+  org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Account HTTPS request failed: {}",cause.getClass().getName()+" ("+socketDetail(cause)+")");
   if(error instanceof java.net.http.HttpTimeoutException||cause instanceof java.net.SocketTimeoutException||cause instanceof java.net.http.HttpTimeoutException)return "Сайт не ответил вовремя";
   if(cause instanceof java.net.UnknownHostException||cause instanceof java.nio.channels.UnresolvedAddressException)return "DNS: адрес сайта не найден";
   if(cause instanceof javax.net.ssl.SSLException||error instanceof javax.net.ssl.SSLException)return "Ошибка TLS: проверьте Java 21 и сертификаты";
   if(cause instanceof java.net.ConnectException)return "Не удалось подключиться к сайту (TCP)";
+  if(cause instanceof java.net.SocketException)return "Сеть: "+socketDetail(cause);
   return "Ошибка соединения: "+cause.getClass().getSimpleName();
  }
  static boolean busy(){return busy;}
@@ -43,8 +84,7 @@ public final class PlusAccess {
   if(hwid.isEmpty()){status="Не удалось прочитать идентификатор установки";return;}
   clear();final long g=generation;busy=true;status="Вход в аккаунт…";
   var b=new JsonObject();b.addProperty("nick",username);b.addProperty("password",password);b.addProperty("hwid",hwid);
-  var req=HttpRequest.newBuilder(URI.create(API+"login")).timeout(Duration.ofSeconds(30)).header("Content-Type","application/json").header("Accept","application/json").header("User-Agent","IceVisuals/1.0.5").POST(HttpRequest.BodyPublishers.ofString(b.toString())).build();
-  HTTP.sendAsync(req,HttpResponse.BodyHandlers.ofString()).whenComplete((r,e)->{synchronized(PlusAccess.class){busy=false;if(g!=generation)return;
+  request("login",b.toString(),"").whenComplete((r,e)->{synchronized(PlusAccess.class){busy=false;if(g!=generation)return;
    if(e!=null){status=networkError(e);return;}
    if(r.statusCode()!=200){status=switch(r.statusCode()){case 401->"Неверный логин или пароль / блокировка";case 403->"Смените временный пароль на сайте";case 409->"Другое устройство: нужен сброс HWID";case 503->"Сервис авторизации или БД недоступны";case 429->"Слишком много попыток";default->"Ошибка сайта HTTP "+r.statusCode();};return;}
    try{String k=JsonParser.parseString(r.body()).getAsJsonObject().get("token").getAsString();if(!k.matches("[a-f0-9]{64}"))throw new IllegalStateException();token=k;next=0;status="Проверка аккаунта…";tick(lastPlaying);}catch(Exception bad){status="Некорректный ответ авторизации";}
@@ -55,8 +95,7 @@ public final class PlusAccess {
  static synchronized void tick(boolean playing){
   long now=System.currentTimeMillis();if(playing!=lastPlaying){lastPlaying=playing;next=0;}if(token.isEmpty()||hwid.isEmpty()||busy||now<next)return;
   busy=true;next=now+30000;final long g=generation;final String k=token;var b=new JsonObject();b.addProperty("hwid",hwid);b.addProperty("playing",playing);
-  var req=HttpRequest.newBuilder(URI.create(API+(playing?"ping":"status"))).timeout(Duration.ofSeconds(30)).header("Content-Type","application/json").header("Accept","application/json").header("User-Agent","IceVisuals/1.0.5").header("Authorization","Bearer "+k).POST(HttpRequest.BodyPublishers.ofString(b.toString())).build();
-  HTTP.sendAsync(req,HttpResponse.BodyHandlers.ofString()).whenComplete((r,e)->{synchronized(PlusAccess.class){busy=false;if(g!=generation)return;
+  request(playing?"ping":"status",b.toString(),k).whenComplete((r,e)->{synchronized(PlusAccess.class){busy=false;if(g!=generation)return;
    if(e!=null){invalidate();status=networkError(e);return;}
    if(r.statusCode()!=200){invalidate();status=switch(r.statusCode()){case 401->"Токен отозван или аккаунт заблокирован";case 409->"Другое устройство: нужен сброс HWID";case 503->"Сервис авторизации или БД недоступны";case 429->"Слишком много запросов";default->"Ошибка сайта HTTP "+r.statusCode();};if(r.statusCode()==401||r.statusCode()==409){token="";next=Long.MAX_VALUE;}return;}
    try{var o=JsonParser.parseString(r.body()).getAsJsonObject();if(!o.has("ok")||!o.get("ok").getAsBoolean())throw new IllegalStateException();linked=true;expires=o.get("plus").getAsBoolean()?o.get("expires").getAsLong():0;lease=System.currentTimeMillis()/1000+75;nick=o.has("nick")?o.get("nick").getAsString():"";proof=o.has("proof")?o.get("proof").getAsString():"";status="Устройство привязано";}catch(Exception bad){invalidate();status="Некорректный ответ сайта";}
