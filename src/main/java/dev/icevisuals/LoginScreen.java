@@ -10,7 +10,7 @@ final class LoginScreen extends Screen {
  @Override protected void init(){
   int x=width/2-150,y=height/2-112;
   user=new TextFieldWidget(textRenderer,x+15,y+64,270,20,Text.literal("Логин"));user.setMaxLength(16);addDrawableChild(user);
-  password=new TextFieldWidget(textRenderer,x+15,y+108,270,20,Text.literal("Пароль"));password.setMaxLength(128);password.setRenderTextProvider((value,offset)->net.minecraft.text.OrderedText.styledForwardsVisitedString("•".repeat(value.length()),net.minecraft.text.Style.EMPTY));addDrawableChild(password);
+  password=new TextFieldWidget(textRenderer,x+15,y+108,270,20,Text.literal("Пароль"));password.setMaxLength(128);password.addFormatter((value,offset)->net.minecraft.text.OrderedText.styledForwardsVisitedString("•".repeat(value.length()),net.minecraft.text.Style.EMPTY));addDrawableChild(password);
   submit=addDrawableChild(ButtonWidget.builder(Text.literal("Войти"),b->{if(!PlusAccess.busy()){PlusAccess.login(user.getText(),password.getText());password.setText("");}}).dimensions(x+15,y+139,270,20).build());
   addDrawableChild(ButtonWidget.builder(Text.literal("Создать аккаунт / сайт"),b->net.minecraft.util.Util.getOperatingSystem().open(java.net.URI.create(PlusAccess.ACCOUNT_URL))).dimensions(x+15,y+165,175,20).build());
   addDrawableChild(ButtonWidget.builder(Text.literal("Назад"),b->close()).dimensions(x+197,y+165,88,20).build());
