@@ -14,12 +14,13 @@ final class ModuleScreen extends Screen {
  private boolean hit(int mx,int my,int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
  private static final String[] GROUPS={"Все","HUD","Визуалы","Эффекты","Помощники","Система"};
  private static final int[][] GROUP_IDS={{},{0,1,2,3,4,30},{5,6,7,9,10,14,24,25,28,32},{11,12,13,18,19,29},{8,15,16,17,22,23},{20,21,26,27,31,33,34,35}};
- private int[] ids(){return category==0?java.util.stream.IntStream.range(0,N.length).toArray():GROUP_IDS[category];}
+ private static final int[] ALL_IDS=java.util.stream.IntStream.range(0,N.length).toArray();
+ private int[] ids(){return category==0?ALL_IDS:GROUP_IDS[category];}
  private boolean btn(DrawContext c,String t,int x,int y,int w,int mx,int my,boolean click){return IceUi.button(c,textRenderer,t,x,y,w,20,mx,my,click,false);}
  private int panelW(){return Math.min(590,width-16);}
  private int panelH(){return Math.min(350,height-16);}
  private int cols(){return panelW()>=475?3:2;}
- private int rows(){return Math.max(1,(panelH()-112)/34);}
+ private int rows(){return Math.max(1,(panelH()-120)/34);}
  @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
   if(showUpdate){updateOffset=Math.max(0,updateOffset-(int)Math.signum(vertical));return true;}
   if(selected<0)offset=Math.max(0,Math.min(Math.max(0,(ids().length+cols()-1)/cols()-rows()),offset-(int)Math.signum(vertical)));

@@ -2,7 +2,6 @@ package dev.icevisuals;
 
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.ButtonWidget;
 
 /** Shared visual language for screens and in-game overlays. */
 final class IceUi {
@@ -47,14 +46,5 @@ final class IceUi {
         if(w<=0)return;fraction=Float.isFinite(fraction)?Math.max(0,Math.min(1,fraction)):0;
         FrostShape.round(c,x,y,w,4,2,0xFF344353);
         int n=Math.round(w*fraction);if(n>0)FrostShape.round(c,x,y,n,4,2,color);
-    }
-    static void widgets(DrawContext c,TextRenderer f,Iterable<? extends net.minecraft.client.gui.Element> elements,int mx,int my){
-        for(var element:elements)if(element instanceof ButtonWidget b&&b.visible){
-            int x=b.getX(),y=b.getY(),w=b.getWidth(),h=b.getHeight();
-            c.fill(x,y,x+w,y+h,PANEL);
-            boolean hover=hit(mx,my,x,y,w,h);
-            FrostShape.round(c,x,y,w,h,5,hover&&b.active?HOVER:SURFACE);
-            center(c,f,b.getMessage().getString(),x,y,w,h,b.active?TEXT:MUTED);
-        }
     }
 }

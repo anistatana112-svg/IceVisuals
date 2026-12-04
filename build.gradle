@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 group = 'dev.icevisuals'
-version = '1.0.9'
+version = '1.1.0'
 base { archivesName = 'IceVisuals-Free' }
 
 repositories { mavenCentral() }
@@ -127,7 +127,7 @@ tasks.named('processResources') {
                      double cx=Math.max(r,Math.min(size-r,px)),cy=Math.max(r,Math.min(size-r,py))
                      if((px-cx)*(px-cx)+(py-cy)*(py-cy)<=r*r)coverage++
                  }
-                 atlas.setRGB(x+1,oy+y,(Math.round(coverage*255f/16f)<<24)|0xFFFFFF)
+                 atlas.setRGB(x+1,oy+y,(((int)Math.round(coverage*255d/16d))<<24)|0xFFFFFF)
              }
          }
          def output=new File(destinationDir,'assets/icevisuals/textures/gui/rounded_masks.png')
