@@ -16,6 +16,7 @@ public final class IceSettings {
  public boolean autoAnalysis=false,chunkOptimizer=false; public int targetFps=60;
  public boolean keybindHud=true; public java.util.Map<String,Integer> binds=new java.util.HashMap<>();
  public boolean handAnimations=false,trails=false; public int handStyle=0,trailDensity=2;
+ public int plusTheme=0,plusBadge=0;
  public boolean cosmeticCrown=false,cosmeticWings=false; public int wingStyle=0,headStyle=0;
  public boolean smallOffhand=false,noFire=false; public float offhandScale=.55f;
  public java.util.Map<String,Float> scales=new java.util.HashMap<>();

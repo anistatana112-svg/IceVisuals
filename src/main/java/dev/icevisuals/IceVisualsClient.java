@@ -26,6 +26,7 @@ public final class IceVisualsClient implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         settings = IceSettings.load();
+        PlusAccess.init();
         CosmeticWorldRenderer.init();
         TrailEffect.init();
         updates = new UpdateChecker();
@@ -42,6 +43,7 @@ public final class IceVisualsClient implements ClientModInitializer {
                 })));
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            PlusAccess.tick();
             OptimizationProfile.tick(client,settings);
             PcAnalysis.tick(client,settings);
             CommunityClient.tick(client,settings);
@@ -54,7 +56,7 @@ public final class IceVisualsClient implements ClientModInitializer {
                 GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
             if (down && !rightShiftDown) {
                 if (client.currentScreen instanceof IceVisualsScreen screen) client.setScreen(screen.parentScreen());
-                else if (client.currentScreen instanceof ModuleScreen || client.currentScreen instanceof CosmeticsScreen) client.setScreen(null);
+                else if (client.currentScreen instanceof ModuleScreen || client.currentScreen instanceof CosmeticsScreen || client.currentScreen instanceof PlusScreen) client.setScreen(null);
                 else if (client.currentScreen == null) client.setScreen(new ModuleScreen(null));
             }
             rightShiftDown = down;
@@ -86,7 +88,7 @@ public final class IceVisualsClient implements ClientModInitializer {
                 var info = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
                 if (info != null) ping = Integer.toString(info.getLatency());
             }
-            String label = "IceVisuals";
+            String label = PlusAccess.active() ? "IceVisuals Plus" : "IceVisuals Free";
             String stats = clock + "  |  " + fps + " FPS  |  " + ping + " ms";
             int width = 28 + mc.textRenderer.getWidth(label) + 10 + mc.textRenderer.getWidth(stats) + 14;
             int x = HudLayout.x("Watermark",(sw-width)/2), y = HudLayout.y("Watermark",7);

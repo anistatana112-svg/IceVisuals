@@ -14,7 +14,7 @@ import net.fabricmc.loader.api.FabricLoader;
 /** GitHub's published latest stable release is the only update source. */
 public final class UpdateChecker {
     public static final String RELEASES_URL = "https://github.com/anistatana112-svg/IceVisuals/releases";
-    private static final String LATEST_API = "https://api.github.com/repos/anistatana112-svg/IceVisuals/releases/latest";
+    private static final String LATEST_API = "https://api.github.com/repos/anistatana112-svg/IceVisuals/releases?per_page=100";
     private static final Pattern NUMBERS = Pattern.compile("\\d+");
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NORMAL).build();
@@ -61,8 +61,10 @@ public final class UpdateChecker {
                     return;
                 }
                 try {
-                    JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();
-                    String version = read(json, "tag_name");
+                    JsonObject json = null;
+                    for(var item:JsonParser.parseString(response.body()).getAsJsonArray()){var candidate=item.getAsJsonObject();if(!candidate.get("draft").getAsBoolean()&&!candidate.get("prerelease").getAsBoolean()&&read(candidate,"tag_name").matches("free-v[0-9]+(?:\\.[0-9]+)*")&&(json==null||compareVersions(read(candidate,"tag_name").substring(5),read(json,"tag_name").substring(5))>0))json=candidate;}
+                    if(json==null){release=null;state=State.NO_RELEASES;return;}
+                    String version = read(json, "tag_name").substring(5);
                     String title = read(json, "name");
                     String changes = read(json, "body");
                     String url = read(json, "html_url");

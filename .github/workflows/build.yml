@@ -22,7 +22,7 @@ jobs:
         run: gradle --no-daemon build
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-1.7-Fabric-1.21.11
+          name: IceVisuals-Free-1.0-Fabric-1.21.11
           path: |
             build/libs/IceVisuals-*.jar
             !build/libs/*-sources.jar

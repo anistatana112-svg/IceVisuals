@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "icevisuals",
   "version": "${version}",
-  "name": "IceVisuals",
-  "description": "Winter-themed visuals with ice watermark and GitHub Releases update checker.",
+  "name": "IceVisuals Free / Plus",
+  "description": "IceVisuals Free v1.0: visual modules, HUD and optional Plus subscription.",
   "authors": [
     "IceVisuals contributors"
   ],

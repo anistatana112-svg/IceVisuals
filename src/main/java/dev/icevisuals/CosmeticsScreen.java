@@ -9,6 +9,7 @@ final class CosmeticsScreen extends Screen {
  CosmeticsScreen(Screen parent){super(Text.literal("Косметика"));this.parent=parent;}
  private boolean button(DrawContext c,String text,int x,int y,int w,int mx,int my,boolean click,boolean active){boolean hover=mx>=x&&mx<x+w&&my>=y&&my<y+22;FrostShape.round(c,x,y,w,22,6,active?0xFF9CF4FF:hover?0xFFD8F8FF:0xFFFFFFFF);c.drawText(textRenderer,textRenderer.trimToWidth(text,w-10),x+5,y+7,0xFF20384D,false);return hover&&click;}
  @Override public void render(DrawContext c,int mx,int my,float delta){
+ if(!PlusAccess.active()){client.setScreen(new PlusScreen(parent));return;}
  boolean down=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),0)==1,click=down&&!was;was=down;
  int w=Math.min(620,width-12),h=Math.min(330,height-12),x=(width-w)/2,y=(height-h)/2;var s=IceVisualsClient.settings;
  FrostShape.round(c,x,y,w,h,10,0xFFF0F7FC);ProfilePreview.draw(c,client,x+10,y+8,24);c.drawText(textRenderer,"Косметика",x+40,y+9,0xFF20384D,false);c.drawText(textRenderer,"Гардероб • "+((s.cosmeticCrown?1:0)+(s.cosmeticWings?1:0))+" из 2",x+40,y+22,0xFF008DAA,false);
