@@ -1,4 +1,4 @@
-name: Remove legacy IceVisuals releases
+name: Keep only IceVisuals Free v1.0.9 release
 on:
   push:
     branches: [main]
@@ -9,13 +9,14 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     steps:
-      - name: Delete only explicitly selected legacy release objects
+      - name: Confirm newest release and delete explicitly selected older releases
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: anistatana112-svg/IceVisuals
         run: |
           set -euo pipefail
-          for pair in 466622179:v1.5 466613161:v1.4 466599335:v1.3 466530118:v1.2 466491439:v1.1 466467375:v1.0.9 465221891:v1.0.8 465199052:v1.0.7 465156937:v1.0.6 465143334:v1.0.4 465132153:v1.0.3 465115630:v1.0.1; do
+          gh api "repos/$GH_REPO/releases/469538605" | jq -e '.tag_name=="free-v1.0.9" and (.assets | any(.name=="IceVisuals-Free-1.0.9.jar" and .size>0))' >/dev/null
+          for pair in 469534193:free-v1.0.8 469403320:free-v1.0.7 469358805:free-v1.0.6 469353471:free-v1.0.5 469345375:free-v1.0.4 469336177:free-v1.0.3 469321974:free-v1.0.2 469248169:free-v1.0; do
             id="${pair%%:*}"
             expected="${pair#*:}"
             current="$(gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.id == $id) | .tag_name")"
@@ -27,4 +28,5 @@ jobs:
               exit 1
             fi
           done
+          gh api "repos/$GH_REPO/releases?per_page=100" | jq -e 'length==1 and .[0].tag_name=="free-v1.0.9"'
           gh release list --repo "$GH_REPO" --limit 100
