@@ -94,7 +94,7 @@ public final class IceVisualsClient implements ClientModInitializer {
             int x = HudLayout.x("Watermark",(sw-width)/2), y = HudLayout.y("Watermark",7);
             HudLayout.begin(ctx,"Watermark",x,y);
             FrostShape.round(ctx,x,y,width,26,13,0xDF101E30);
-            FrostShape.snow(ctx,x+13,y+13);
+            ctx.drawTexture(RenderPipelines.GUI_TEXTURED,PlusAccess.active()?Identifier.of("icevisuals","textures/gui/plus.png"):LOGO,x+4,y+4,0f,0f,18,18,48,48,48,48);
             ctx.drawText(mc.textRenderer, label, x + 25, y + 9, ICE, true);
             int sx = x + 25 + mc.textRenderer.getWidth(label) + 10;
             ctx.fill(sx - 5, y + 7, sx - 4, y + 19, 0xFF52718C);

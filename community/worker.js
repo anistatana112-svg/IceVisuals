@@ -7,6 +7,12 @@ async function plusExpiry(env,code,installation){
  const row=await env.DB.prepare("SELECT expires_at FROM plus_codes WHERE code_hash=? AND installation=? AND expires_at>?").bind(hash,installation,now).first();
  return row?.expires_at||0;
 }
+async function updateBadge(env,id,expiry,badge,now){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS plus_presence_badges (id TEXT PRIMARY KEY, badge INTEGER NOT NULL, expires_at INTEGER NOT NULL)").run();
+ await env.DB.prepare("DELETE FROM plus_presence_badges WHERE expires_at<=?").bind(now).run();
+ if(expiry>now&&Number.isInteger(badge)&&badge>=0&&badge<=2)await env.DB.prepare("INSERT INTO plus_presence_badges VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET badge=excluded.badge,expires_at=excluded.expires_at").bind(id,badge,Math.min(expiry,now+120)).run();
+ else await env.DB.prepare("DELETE FROM plus_presence_badges WHERE id=?").bind(id).run();
+}
 export default {
  async fetch(request, env) {
   const path = new URL(request.url).pathname;
@@ -50,12 +56,13 @@ export default {
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS guest_cosmetics (guest_id TEXT PRIMARY KEY, server_hash TEXT NOT NULL, game_uuid TEXT NOT NULL, crown INTEGER NOT NULL, wings INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
    if(typeof b.uuid!=="string"||!/^[a-f0-9]{32}$/.test(b.uuid)||b.uuid[12]!=="3"||typeof b.crown!=="boolean"||typeof b.wings!=="boolean")return json({error:"Invalid offline profile"},400);
    const plus=await plusExpiry(env,b.plusCode,b.plusInstallation);
+   await updateBadge(env,'g:'+id,plus,b.badge,now);
    await env.DB.prepare("DELETE FROM guest_cosmetics WHERE updated_at<?").bind(now-120).run();
    await env.DB.prepare("INSERT INTO guest_cosmetics VALUES(?,?,?,?,?,?) ON CONFLICT(guest_id) DO UPDATE SET server_hash=excluded.server_hash,game_uuid=excluded.game_uuid,crown=excluded.crown,wings=excluded.wings,updated_at=excluded.updated_at").bind(id,b.server,b.uuid,Number(!!plus&&b.crown),Number(!!plus&&b.wings),now).run();
    await env.DB.prepare("DELETE FROM offline_presence WHERE updated_at<?").bind(now-120).run();
    await env.DB.prepare("INSERT INTO offline_presence VALUES(?,?,?) ON CONFLICT(guest_id) DO UPDATE SET server_hash=excluded.server_hash,updated_at=excluded.updated_at").bind(id,b.server,now).run();
-   const ids=Array.isArray(b.visible)?[...new Set(b.visible.filter(u=>typeof u==="string"&&/^[a-f0-9]{32}$/.test(u)))].slice(0,80):[]; const rows=ids.length?await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings FROM cosmetic_presence WHERE updated_at>? AND player_uuid IN ("+ids.map(()=>"?").join(",")+")").bind(now-120,...ids).all():await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings FROM cosmetic_presence WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
-   const guests=ids.length?await env.DB.prepare("SELECT game_uuid AS uuid,crown,wings,1 AS guest FROM guest_cosmetics WHERE updated_at>? AND game_uuid IN ("+ids.map(()=>"?").join(",")+")").bind(now-120,...ids).all():await env.DB.prepare("SELECT game_uuid AS uuid,crown,wings,1 AS guest FROM guest_cosmetics WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
+   const ids=Array.isArray(b.visible)?[...new Set(b.visible.filter(u=>typeof u==="string"&&/^[a-f0-9]{32}$/.test(u)))].slice(0,80):[]; const rows=ids.length?await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings,pb.badge AS plus_badge FROM cosmetic_presence LEFT JOIN plus_presence_badges pb ON pb.id='v:'||player_uuid AND pb.expires_at>unixepoch() WHERE updated_at>? AND player_uuid IN ("+ids.map(()=>"?").join(",")+")").bind(now-120,...ids).all():await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings,pb.badge AS plus_badge FROM cosmetic_presence LEFT JOIN plus_presence_badges pb ON pb.id='v:'||player_uuid AND pb.expires_at>unixepoch() WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
+   const guests=ids.length?await env.DB.prepare("SELECT game_uuid AS uuid,crown,wings,1 AS guest,pb.badge AS plus_badge FROM guest_cosmetics LEFT JOIN plus_presence_badges pb ON pb.id='g:'||guest_id AND pb.expires_at>unixepoch() WHERE updated_at>? AND game_uuid IN ("+ids.map(()=>"?").join(",")+")").bind(now-120,...ids).all():await env.DB.prepare("SELECT game_uuid AS uuid,crown,wings,1 AS guest,pb.badge AS plus_badge FROM guest_cosmetics LEFT JOIN plus_presence_badges pb ON pb.id='g:'||guest_id AND pb.expires_at>unixepoch() WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
    return json({guest:true,players:[...guests.results,...rows.results]});
   }
   if(path==="/presence" && request.method==="POST"){
@@ -69,10 +76,11 @@ export default {
    let b;try{const raw=await request.text();if(raw.length>8192)return json({error:"Too large"},413);b=JSON.parse(raw);}catch{return json({error:"Invalid request"},400);}
    if(!b||typeof b.server!=="string"||!/^[a-f0-9]{64}$/.test(b.server)||typeof b.crown!=="boolean"||typeof b.wings!=="boolean")return json({error:"Invalid presence"},400);
    const plus=await plusExpiry(env,b.plusCode,b.plusInstallation);
+   await updateBadge(env,'v:'+match[1],plus,b.badge,now);
    await env.DB.batch([env.DB.prepare("UPDATE verified_players SET last_seen_at=? WHERE player_uuid=?").bind(now,match[1]),env.DB.prepare("INSERT INTO cosmetic_presence(player_uuid,server_hash,crown,wings,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(player_uuid) DO UPDATE SET server_hash=excluded.server_hash,crown=excluded.crown,wings=excluded.wings,updated_at=excluded.updated_at").bind(match[1],b.server,Number(!!plus&&b.crown),Number(!!plus&&b.wings),now)]);
-   const ids=Array.isArray(b.visible)?[...new Set(b.visible.filter(u=>typeof u==="string"&&/^[a-f0-9]{32}$/.test(u)))].slice(0,80):[]; const rows=ids.length?await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings FROM cosmetic_presence WHERE updated_at>? AND player_uuid IN ("+ids.map(()=>"?").join(",")+")").bind(now-120,...ids).all():await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings FROM cosmetic_presence WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
+   const ids=Array.isArray(b.visible)?[...new Set(b.visible.filter(u=>typeof u==="string"&&/^[a-f0-9]{32}$/.test(u)))].slice(0,80):[]; const rows=ids.length?await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings,pb.badge AS plus_badge FROM cosmetic_presence LEFT JOIN plus_presence_badges pb ON pb.id='v:'||player_uuid AND pb.expires_at>unixepoch() WHERE updated_at>? AND player_uuid IN ("+ids.map(()=>"?").join(",")+")").bind(now-120,...ids).all():await env.DB.prepare("SELECT player_uuid AS uuid,crown,wings,pb.badge AS plus_badge FROM cosmetic_presence LEFT JOIN plus_presence_badges pb ON pb.id='v:'||player_uuid AND pb.expires_at>unixepoch() WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS guest_cosmetics (guest_id TEXT PRIMARY KEY, server_hash TEXT NOT NULL, game_uuid TEXT NOT NULL, crown INTEGER NOT NULL, wings INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();
-   const guests=ids.length?await env.DB.prepare("SELECT game_uuid AS uuid,crown,wings,1 AS guest FROM guest_cosmetics WHERE updated_at>? AND game_uuid IN ("+ids.map(()=>"?").join(",")+")").bind(now-120,...ids).all():await env.DB.prepare("SELECT game_uuid AS uuid,crown,wings,1 AS guest FROM guest_cosmetics WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
+   const guests=ids.length?await env.DB.prepare("SELECT game_uuid AS uuid,crown,wings,1 AS guest,pb.badge AS plus_badge FROM guest_cosmetics LEFT JOIN plus_presence_badges pb ON pb.id='g:'||guest_id AND pb.expires_at>unixepoch() WHERE updated_at>? AND game_uuid IN ("+ids.map(()=>"?").join(",")+")").bind(now-120,...ids).all():await env.DB.prepare("SELECT game_uuid AS uuid,crown,wings,1 AS guest,pb.badge AS plus_badge FROM guest_cosmetics LEFT JOIN plus_presence_badges pb ON pb.id='g:'||guest_id AND pb.expires_at>unixepoch() WHERE server_hash=? AND updated_at>? LIMIT 500").bind(b.server,now-120).all();
    return json({players:[...guests.results,...rows.results]});
   }
   if(request.method!=="GET")return json({error:"Method not allowed"},405);

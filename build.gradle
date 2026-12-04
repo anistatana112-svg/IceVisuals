@@ -56,3 +56,17 @@ sourceSets.main.resources.srcDir(cosmeticsDir)
 tasks.named('processResources') { dependsOn tasks.named('importCosmetics') }
 
 tasks.named('sourcesJar') { dependsOn tasks.named('importCosmetics') }
+
+// Brand assets are checked in as base64 text; no runtime network download.
+tasks.named('processResources') {
+    inputs.files('branding/free.png.b64','branding/plus.png.b64')
+    doLast {
+        def root = new File(destinationDir,'assets/icevisuals')
+        def gui = new File(root,'textures/gui'); gui.mkdirs()
+        byte[] free = java.util.Base64.decoder.decode(file('branding/free.png.b64').text.trim())
+        byte[] plus = java.util.Base64.decoder.decode(file('branding/plus.png.b64').text.trim())
+        new File(root,'icon.png').bytes = free
+        new File(gui,'logo.png').bytes = free
+        new File(gui,'plus.png').bytes = plus
+    }
+}
