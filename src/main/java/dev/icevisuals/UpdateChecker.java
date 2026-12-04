@@ -13,8 +13,8 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /** GitHub's published latest stable release is the only update source. */
 public final class UpdateChecker {
-    public static final String RELEASES_URL = "https://github.com/anistatana112-svg/IceVisuals/releases";
-    private static final String LATEST_API = "https://api.github.com/repos/anistatana112-svg/IceVisuals/releases?per_page=100";
+    public static final String RELEASES_URL = Endpoints.get("releases");
+    private static final String LATEST_API = Endpoints.get("releaseApi");
     private static final Pattern NUMBERS = Pattern.compile("\\d+");
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NORMAL).build();

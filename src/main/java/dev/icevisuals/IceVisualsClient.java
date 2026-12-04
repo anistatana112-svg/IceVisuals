@@ -30,7 +30,7 @@ public final class IceVisualsClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         savedSettings = IceSettings.load();
         settings = IceSettings.locked(savedSettings);
-        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.0.8: browser authentication required");
+        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.0.9: browser authentication required");
         PlusAccess.init();
         CosmeticWorldRenderer.init();
         TrailEffect.init();

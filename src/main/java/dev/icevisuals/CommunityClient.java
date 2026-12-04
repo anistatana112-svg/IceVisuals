@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 import net.minecraft.client.MinecraftClient;
 public final class CommunityClient {
  public record Cosmetic(boolean crown,boolean wings,boolean guest,int badge){}
- private static final String BASE="https://icevisuals.anistatana112.workers.dev";
+ private static final String BASE=Endpoints.get("community");
  private static final HttpClient HTTP=HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(8)).build();
  private static volatile Map<UUID,Cosmetic> players=Map.of();
  private static volatile long validUntil;
@@ -54,7 +54,7 @@ public final class CommunityClient {
     var challenge=request("/auth/challenge",null,"");
     String nonce=challenge.get("challenge").getAsString();
     var join=new JsonObject();join.addProperty("accessToken",session.getAccessToken());join.addProperty("selectedProfile",session.getUuidOrNull().toString().replace("-",""));join.addProperty("serverId",nonce);
-    HttpResponse<Void> joinResponse;try{joinResponse=HTTP.send(HttpRequest.newBuilder(URI.create("https://sessionserver.mojang.com/session/minecraft/join")).timeout(Duration.ofSeconds(30)).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(join.toString())).build(),HttpResponse.BodyHandlers.discarding());}catch(java.io.IOException e){throw new java.io.IOException("Mojang /join: "+e.getClass().getSimpleName(),e);}
+    HttpResponse<Void> joinResponse;try{joinResponse=HTTP.send(HttpRequest.newBuilder(URI.create(Endpoints.get("mojangJoin"))).timeout(Duration.ofSeconds(30)).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(join.toString())).build(),HttpResponse.BodyHandlers.discarding());}catch(java.io.IOException e){throw new java.io.IOException("Mojang /join: "+e.getClass().getSimpleName(),e);}
     if(joinResponse.statusCode()!=204){guest(m,groupAddress,gameUuid,crown,wings,visible);return;}
     challenge.addProperty("username",session.getUsername());
     var auth=request("/auth/verify",challenge,"");token=auth.get("token").getAsString();expires=auth.get("expires").getAsLong();

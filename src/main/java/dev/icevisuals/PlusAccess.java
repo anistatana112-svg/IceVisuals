@@ -8,7 +8,7 @@ import java.util.HexFormat;
 import com.google.gson.*;
 import net.fabricmc.loader.api.FabricLoader;
 public final class PlusAccess {
- public static final String ACCOUNT_URL="https://icevisualss.pages.dev/account";
+ public static final String ACCOUNT_URL=Endpoints.get("account");
  private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("icevisuals").resolve("account.session");
  private static final long SESSION_SECONDS=86400L;
  private static final SecureRandom RNG=new SecureRandom();
@@ -27,9 +27,7 @@ public final class PlusAccess {
  static void init(){
   try{
    Files.createDirectories(FILE.getParent());
-   Path id=FILE.resolveSibling("device-installation");String seed=Files.exists(id)?Files.readString(id).trim():"";
-   if(!seed.matches("[a-f0-9]{64}")){seed=random();Files.writeString(id,seed);try{Files.setPosixFilePermissions(id,java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));}catch(UnsupportedOperationException ignored){}}
-   hwid=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(seed.getBytes(StandardCharsets.UTF_8)));
+   hwid=DeviceIdentity.load();
    try(var in=PlusAccess.class.getResourceAsStream("/assets/icevisuals/auth-public-key.txt")){
     if(in==null)throw new IllegalStateException("Public key missing");
     byte[] raw=Base64.getUrlDecoder().decode(new String(in.readAllBytes(),StandardCharsets.US_ASCII).trim());
@@ -58,7 +56,7 @@ public final class PlusAccess {
    JsonObject o=JsonParser.parseString(new String(Base64.getUrlDecoder().decode(p[0]),StandardCharsets.UTF_8)).getAsJsonObject();
    long t=now(),iat=o.get("iat").getAsLong(),end=o.get("exp").getAsLong(),plus=o.get("plusExpires").getAsLong();
    String username=o.get("nick").getAsString();
-   if(o.get("v").getAsInt()!=1||!"icevisuals-browser".equals(o.get("aud").getAsString())||!challenge.equals(o.get("challenge").getAsString())||!hwid.equals(o.get("hwid").getAsString())||!username.matches("[A-Za-z0-9_]{3,16}")||iat>t+60||end<=t||end-iat!=SESSION_SECONDS||end>t+SESSION_SECONDS+60||plus<0)throw new SecurityException();
+   if(o.get("v").getAsInt()!=1||!"icevisuals-browser".equals(o.get("aud").getAsString())||!challenge.equals(o.get("challenge").getAsString())||!hwid.equals(o.get("hwid").getAsString())||!username.matches("[A-Za-z0-9_]{3,18}")||iat>t+60||end<=t||end-iat!=SESSION_SECONDS||end>t+SESSION_SECONDS+60||plus<0)throw new SecurityException();
    long n=System.nanoTime();
    lease=end;leaseNanos=n+Math.min(SESSION_SECONDS,end-t)*1000000000L;
    expires=plus;plusNanos=n+Math.max(0,Math.min(SESSION_SECONDS,Math.min(end-t,plus-t)))*1000000000L;
