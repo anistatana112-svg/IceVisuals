@@ -1,104 +1,71 @@
 package dev.icevisuals;
 import java.nio.file.*;
-import java.net.URI;
-import java.net.http.*;
-import java.time.Duration;
+import java.nio.charset.StandardCharsets;
+import java.security.*;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
 import java.util.HexFormat;
-import java.security.SecureRandom;
-import java.security.MessageDigest;
 import com.google.gson.*;
 import net.fabricmc.loader.api.FabricLoader;
 public final class PlusAccess {
  public static final String ACCOUNT_URL="https://icevisualss.pages.dev/account";
- private static final String API="https://icevisualss.pages.dev/api/client/";
  private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("icevisuals").resolve("account.session");
- private static final java.util.concurrent.ExecutorService AUTH_IO=java.util.concurrent.Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"IceVisuals-HTTPS");t.setDaemon(true);return t;});
- private record Reply(int statusCode,String body){}
- private static java.util.concurrent.CompletableFuture<Reply> request(String action,String json,String bearer){
-  return java.util.concurrent.CompletableFuture.supplyAsync(()->{
-   try{return https(action,json,bearer,false);}
-   catch(java.io.IOException first){
-    org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Account {} primary HTTPS: {} ({})",action,first.getClass().getSimpleName(),socketDetail(first));
-    // Retry transport failures once over an independent HTTPS connection.
-    // Do not retry TLS certificate errors or HTTP authentication responses.
-    if(first instanceof javax.net.ssl.SSLException)throw new java.util.concurrent.CompletionException(first);
-    try{return https(action,json,bearer,true);}catch(java.io.IOException second){throw new java.util.concurrent.CompletionException(second);}
-   }
-  },AUTH_IO);
- }
- private static Reply https(String action,String json,String bearer,boolean direct)throws java.io.IOException{
-  var url=URI.create(API+action).toURL();
-  var c=(javax.net.ssl.HttpsURLConnection)(direct?url.openConnection(java.net.Proxy.NO_PROXY):url.openConnection());
-  try{
-   c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setInstanceFollowRedirects(false);
-   c.setRequestMethod("POST");c.setDoOutput(true);c.setUseCaches(false);
-   c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Accept","application/json");
-   c.setRequestProperty("User-Agent","IceVisuals/1.0.6");c.setRequestProperty("Connection","close");
-   if(!bearer.isEmpty())c.setRequestProperty("Authorization","Bearer "+bearer);
-   byte[] bytes=json.getBytes(java.nio.charset.StandardCharsets.UTF_8);c.setFixedLengthStreamingMode(bytes.length);
-   try(var out=c.getOutputStream()){out.write(bytes);}
-   int status=c.getResponseCode();var in=status>=400?c.getErrorStream():c.getInputStream();
-   if(in==null)return new Reply(status,"");
-   try(in){byte[] data=in.readNBytes(65537);if(data.length>65536)throw new java.io.IOException("Response too large");return new Reply(status,new String(data,java.nio.charset.StandardCharsets.UTF_8));}
-  }finally{c.disconnect();}
- }
- private static String socketDetail(Throwable t){
-  String m=java.util.Objects.toString(t.getMessage(),"").toLowerCase(java.util.Locale.ROOT);
-  if(m.contains("reset"))return "connection reset";
-  if(m.contains("timed out")||m.contains("timeout"))return "timeout";
-  if(m.contains("refused"))return "connection refused";
-  if(m.contains("unreachable"))return "network unreachable";
-  if(m.contains("closed"))return "socket closed";
-  if(m.contains("abort"))return "connection aborted";
-  if(m.contains("broken pipe"))return "broken pipe";
-  return "unspecified";
- }
- private static volatile String token="",hwid="",status="Войдите в аккаунт",nick="",proof="";
- private static volatile long expires,lease,next;
- private static volatile boolean linked,busy;
- private static boolean lastPlaying;
- private static long generation;
- public static boolean active(){long now=System.currentTimeMillis()/1000;return linked&&expires>now&&lease>now;}
- public static boolean linked(){return linked&&lease>System.currentTimeMillis()/1000;}
- public static String status(){return linked()?(nick.isBlank()?"Устройство привязано":nick)+" • "+(active()?"Plus до "+java.time.Instant.ofEpochSecond(expires).atZone(java.time.ZoneId.systemDefault()).toLocalDate():"Free"):status;}
- public static String proof(){return active()?proof:"";}
+ private static final SecureRandom RNG=new SecureRandom();
+ private static volatile String hwid="",challenge="",status="Войдите через браузер",nick="";
+ private static volatile long expires,lease,leaseNanos,plusNanos;
+ private static volatile boolean linked;
+ private static PublicKey verificationKey;
+ private static String random(){byte[] b=new byte[32];RNG.nextBytes(b);return HexFormat.of().formatHex(b);}
+ private static long now(){return System.currentTimeMillis()/1000;}
+ public static boolean linked(){return linked&&now()<lease&&System.nanoTime()-leaseNanos<0;}
+ public static boolean active(){return linked()&&now()<expires&&System.nanoTime()-plusNanos<0;}
+ public static String status(){return linked()?nick+" • "+(active()?"Plus":"Free")+" • "+Math.max(0,Math.min(lease-now(),(leaseNanos-System.nanoTime())/1000000000L))+" сек.":status;}
+ // Offline browser sessions cannot provide a live Community entitlement.
+ public static String proof(){return "";}
  public static String badge(){var s=IceVisualsClient.settings;return active()&&s!=null?new String[]{"✦","❄","◆"}[Math.floorMod(s.plusBadge,3)]:"";}
- private static void writePrivate(Path path,String value)throws java.io.IOException{Files.writeString(path,value,StandardOpenOption.CREATE,StandardOpenOption.TRUNCATE_EXISTING);try{Files.setPosixFilePermissions(path,java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));}catch(UnsupportedOperationException ignored){}}
- static void init(){try{Files.createDirectories(FILE.getParent());Path id=FILE.resolveSibling("device-installation");String seed=Files.exists(id)?Files.readString(id).trim():"";if(!seed.matches("[a-f0-9]{64}")){byte[] bytes=new byte[32];new SecureRandom().nextBytes(bytes);seed=HexFormat.of().formatHex(bytes);writePrivate(id,seed);}hwid=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(seed.getBytes(java.nio.charset.StandardCharsets.UTF_8)));token="";invalidate();status="Войдите в аккаунт";try{Files.deleteIfExists(FILE);}catch(java.io.IOException ignored){}}catch(Exception e){status="Ошибка чтения привязки";}}
- private static String networkError(Throwable error){
-  Throwable cause=error;while(cause.getCause()!=null&&cause.getCause()!=cause)cause=cause.getCause();
-  // Never log the request, headers, body, login credentials, or token.
-  org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Account HTTPS request failed: {}",cause.getClass().getName()+" ("+socketDetail(cause)+")");
-  if(error instanceof java.net.http.HttpTimeoutException||cause instanceof java.net.SocketTimeoutException||cause instanceof java.net.http.HttpTimeoutException)return "Сайт не ответил вовремя";
-  if(cause instanceof java.net.UnknownHostException||cause instanceof java.nio.channels.UnresolvedAddressException)return "DNS: адрес сайта не найден";
-  if(cause instanceof javax.net.ssl.SSLException||error instanceof javax.net.ssl.SSLException)return "Ошибка TLS: проверьте Java 21 и сертификаты";
-  if(cause instanceof java.net.ConnectException)return "Не удалось подключиться к сайту (TCP)";
-  if(cause instanceof java.net.SocketException)return "Сеть: "+socketDetail(cause);
-  return "Ошибка соединения: "+cause.getClass().getSimpleName();
+ static void init(){
+  try{
+   Files.createDirectories(FILE.getParent());
+   Path id=FILE.resolveSibling("device-installation");String seed=Files.exists(id)?Files.readString(id).trim():"";
+   if(!seed.matches("[a-f0-9]{64}")){seed=random();Files.writeString(id,seed);try{Files.setPosixFilePermissions(id,java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));}catch(UnsupportedOperationException ignored){}}
+   hwid=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(seed.getBytes(StandardCharsets.UTF_8)));
+   try(var in=PlusAccess.class.getResourceAsStream("/assets/icevisuals/auth-public-key.txt")){
+    if(in==null)throw new IllegalStateException("Public key missing");
+    byte[] raw=Base64.getUrlDecoder().decode(new String(in.readAllBytes(),StandardCharsets.US_ASCII).trim());
+    if(raw.length!=32)throw new IllegalStateException("Invalid key");
+    byte[] prefix=HexFormat.of().parseHex("302a300506032b6570032100"),der=new byte[prefix.length+raw.length];
+    System.arraycopy(prefix,0,der,0,prefix.length);System.arraycopy(raw,0,der,prefix.length,raw.length);
+    verificationKey=KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(der));
+   }
+   challenge=random();Files.deleteIfExists(FILE);
+  }catch(Exception e){status="Ошибка подготовки входа";org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Browser auth initialization failed: {}",e.getClass().getSimpleName());}
  }
- static boolean busy(){return busy;}
- static synchronized void login(String username,String password){
-  if(busy)return;
-  username=username.trim();
-  if(!username.matches("[A-Za-z0-9_]{3,16}")||password.isEmpty()||password.length()>128){status="Введите логин и пароль от сайта";return;}
-  if(hwid.isEmpty()){status="Не удалось прочитать идентификатор установки";return;}
-  clear();final long g=generation;busy=true;status="Вход в аккаунт…";
-  var b=new JsonObject();b.addProperty("nick",username);b.addProperty("password",password);b.addProperty("hwid",hwid);
-  request("login",b.toString(),"").whenComplete((r,e)->{synchronized(PlusAccess.class){busy=false;if(g!=generation)return;
-   if(e!=null){status=networkError(e);return;}
-   if(r.statusCode()!=200){status=switch(r.statusCode()){case 401->"Неверный логин или пароль / блокировка";case 403->"Смените временный пароль на сайте";case 409->"Другое устройство: нужен сброс HWID";case 503->"Сервис авторизации или БД недоступны";case 429->"Слишком много попыток";default->"Ошибка сайта HTTP "+r.statusCode();};return;}
-   try{String k=JsonParser.parseString(r.body()).getAsJsonObject().get("token").getAsString();if(!k.matches("[a-f0-9]{64}"))throw new IllegalStateException();token=k;next=0;status="Проверка аккаунта…";tick(lastPlaying);}catch(Exception bad){status="Некорректный ответ авторизации";}
-  }});
+ static synchronized String browserUrl(){
+  if(verificationKey==null||hwid.isEmpty()){status="Ключ входа недоступен";return ACCOUNT_URL;}
+  if(challenge.isEmpty())challenge=random();
+  status="Подтвердите вход в браузере";
+  return ACCOUNT_URL+"#ice_challenge="+challenge+"&ice_hwid="+hwid;
  }
- private static void invalidate(){expires=lease=0;linked=false;proof="";nick="";}
- static synchronized void clear(){generation++;token="";invalidate();next=0;status="Вы вышли из аккаунта";try{Files.deleteIfExists(FILE);}catch(Exception e){status="Не удалось удалить токен с диска";}}
+ static synchronized void accept(String code){
+  if(verificationKey==null||hwid.isEmpty()||challenge.isEmpty()){status="Сначала откройте вход через браузер";return;}
+  try{
+   code=code.trim();
+   if(code.length()>2048||!code.matches("[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{86}"))throw new IllegalArgumentException();
+   String[] p=code.split("\\.",2);
+   Signature verifier=Signature.getInstance("Ed25519");verifier.initVerify(verificationKey);verifier.update(p[0].getBytes(StandardCharsets.US_ASCII));
+   if(!verifier.verify(Base64.getUrlDecoder().decode(p[1])))throw new SecurityException();
+   JsonObject o=JsonParser.parseString(new String(Base64.getUrlDecoder().decode(p[0]),StandardCharsets.UTF_8)).getAsJsonObject();
+   long t=now(),iat=o.get("iat").getAsLong(),end=o.get("exp").getAsLong(),plus=o.get("plusExpires").getAsLong();
+   String username=o.get("nick").getAsString();
+   if(o.get("v").getAsInt()!=1||!"icevisuals-browser".equals(o.get("aud").getAsString())||!challenge.equals(o.get("challenge").getAsString())||!hwid.equals(o.get("hwid").getAsString())||!username.matches("[A-Za-z0-9_]{3,16}")||iat>t+60||end<=t||end-iat!=1800||end>t+1860||plus<0)throw new SecurityException();
+   long n=System.nanoTime();
+   lease=end;leaseNanos=n+Math.min(1800,end-t)*1000000000L;
+   expires=plus;plusNanos=n+Math.max(0,Math.min(1800,Math.min(end-t,plus-t)))*1000000000L;
+   nick=username;linked=true;challenge="";status="Вход подтверждён";
+  }catch(Exception e){status="Неверный или просроченный код. Откройте браузер заново.";}
+ }
+ static synchronized void clear(){linked=false;expires=lease=leaseNanos=plusNanos=0;nick="";challenge=random();status="Войдите через браузер";}
  static synchronized void tick(boolean playing){
-  long now=System.currentTimeMillis();if(playing!=lastPlaying){lastPlaying=playing;next=0;}if(token.isEmpty()||hwid.isEmpty()||busy||now<next)return;
-  busy=true;next=now+30000;final long g=generation;final String k=token;var b=new JsonObject();b.addProperty("hwid",hwid);b.addProperty("playing",playing);
-  request(playing?"ping":"status",b.toString(),k).whenComplete((r,e)->{synchronized(PlusAccess.class){busy=false;if(g!=generation)return;
-   if(e!=null){invalidate();status=networkError(e);return;}
-   if(r.statusCode()!=200){invalidate();status=switch(r.statusCode()){case 401->"Токен отозван или аккаунт заблокирован";case 409->"Другое устройство: нужен сброс HWID";case 503->"Сервис авторизации или БД недоступны";case 429->"Слишком много запросов";default->"Ошибка сайта HTTP "+r.statusCode();};if(r.statusCode()==401||r.statusCode()==409){token="";next=Long.MAX_VALUE;}return;}
-   try{var o=JsonParser.parseString(r.body()).getAsJsonObject();if(!o.has("ok")||!o.get("ok").getAsBoolean())throw new IllegalStateException();linked=true;expires=o.get("plus").getAsBoolean()?o.get("expires").getAsLong():0;lease=System.currentTimeMillis()/1000+75;nick=o.has("nick")?o.get("nick").getAsString():"";proof=o.has("proof")?o.get("proof").getAsString():"";status="Устройство привязано";}catch(Exception bad){invalidate();status="Некорректный ответ сайта";}
-  }});
+  if(linked&&!linked()){clear();status="Сессия истекла. Подтвердите вход снова.";}
  }
 }

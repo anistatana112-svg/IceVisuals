@@ -5,24 +5,25 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 final class LoginScreen extends Screen {
- private final Screen parent;private final int tab;private TextFieldWidget user,password;private ButtonWidget submit;
+ private final Screen parent;private final int tab;private TextFieldWidget code;
  LoginScreen(Screen p,int t){super(Text.literal("Вход в IceVisuals"));parent=p;tab=t;}
  @Override protected void init(){
   int x=width/2-150,y=height/2-112;
-  user=new TextFieldWidget(textRenderer,x+15,y+64,270,20,Text.literal("Логин"));user.setMaxLength(16);addDrawableChild(user);
-  password=new TextFieldWidget(textRenderer,x+15,y+108,270,20,Text.literal("Пароль"));password.setMaxLength(128);password.addFormatter((value,offset)->net.minecraft.text.OrderedText.styledForwardsVisitedString("•".repeat(value.length()),net.minecraft.text.Style.EMPTY));addDrawableChild(password);
-  submit=addDrawableChild(ButtonWidget.builder(Text.literal("Войти"),b->{if(!PlusAccess.busy()){PlusAccess.login(user.getText(),password.getText());password.setText("");}}).dimensions(x+15,y+139,270,20).build());
-  addDrawableChild(ButtonWidget.builder(Text.literal("Создать аккаунт / сайт"),b->net.minecraft.util.Util.getOperatingSystem().open(java.net.URI.create(PlusAccess.ACCOUNT_URL))).dimensions(x+15,y+165,175,20).build());
-  addDrawableChild(ButtonWidget.builder(Text.literal("Назад"),b->close()).dimensions(x+197,y+165,88,20).build());
-  setInitialFocus(user);
+  addDrawableChild(ButtonWidget.builder(Text.literal("1. Войти через браузер"),b->net.minecraft.util.Util.getOperatingSystem().open(java.net.URI.create(PlusAccess.browserUrl()))).dimensions(x+15,y+51,270,24).build());
+  code=new TextFieldWidget(textRenderer,x+15,y+101,270,22,Text.literal("Код подтверждения"));code.setMaxLength(2048);code.addFormatter((value,offset)->net.minecraft.text.OrderedText.styledForwardsVisitedString("•".repeat(value.length()),net.minecraft.text.Style.EMPTY));addDrawableChild(code);
+  addDrawableChild(ButtonWidget.builder(Text.literal("Вставить код"),b->code.setText(client.keyboard.getClipboard().trim())).dimensions(x+15,y+129,130,22).build());
+  addDrawableChild(ButtonWidget.builder(Text.literal("Войти"),b->{PlusAccess.accept(code.getText());code.setText("");}).dimensions(x+155,y+129,130,22).build());
+  addDrawableChild(ButtonWidget.builder(Text.literal("Назад"),b->close()).dimensions(x+15,y+158,270,22).build());
+  setInitialFocus(code);
  }
- @Override public void tick(){super.tick();if(PlusAccess.linked()){password.setText("");client.setScreen(new ModuleScreen(parent,tab));}}
+ @Override public void tick(){super.tick();if(PlusAccess.linked()){code.setText("");client.setScreen(new ModuleScreen(parent,tab));}}
  @Override public void render(DrawContext c,int mx,int my,float delta){int x=width/2-150,y=height/2-112;FrostShape.round(c,x,y,300,224,14,0xFFF0F7FC);
  c.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,IceVisualsClient.LOGO,x+14,y+10,0f,0f,28,28,48,48,48,48);
- c.drawText(textRenderer,"Вход в IceVisuals",x+50,y+13,0xFF397EBA,true);c.drawText(textRenderer,"Обязательный вход для Free и Plus",x+50,y+26,0xFF23394B,false);
- c.drawText(textRenderer,"Логин от сайта",x+15,y+51,0xFF23394B,false);c.drawText(textRenderer,"Пароль от сайта",x+15,y+95,0xFF23394B,false);
- submit.active=!PlusAccess.busy();super.render(c,mx,my,delta);
- c.drawText(textRenderer,textRenderer.trimToWidth(PlusAccess.status(),270),x+15,y+194,0xFF397EBA,false);c.drawText(textRenderer,textRenderer.trimToWidth("Вход обязателен при каждом запуске Minecraft.",270),x+15,y+207,0xFF536F83,false);
+ c.drawText(textRenderer,"Вход в IceVisuals",x+50,y+13,0xFF397EBA,true);c.drawText(textRenderer,"Free / Plus • через личный кабинет",x+50,y+26,0xFF23394B,false);
+ c.drawText(textRenderer,"2. Скопируйте код с сайта и вставьте",x+15,y+87,0xFF23394B,false);
+ super.render(c,mx,my,delta);
+ c.drawText(textRenderer,textRenderer.trimToWidth(PlusAccess.status(),270),x+15,y+190,0xFF397EBA,false);
+ c.drawText(textRenderer,"Сессия 30 минут. Пароль вводится только на сайте.",x+15,y+205,0xFF536F83,false);
  }
- @Override public void close(){if(password!=null)password.setText("");client.setScreen(parent);}
+ @Override public void close(){if(code!=null)code.setText("");client.setScreen(parent);}
 }
