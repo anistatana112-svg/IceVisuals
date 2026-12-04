@@ -112,3 +112,26 @@ tasks.named('processResources') {
          args = [tasks.named('remapJar').get().archiveFile.get().asFile.absolutePath, protectedJar.get().asFile.absolutePath]
      }
  }
+
+ // Generate one antialiased white mask atlas at build time; all GUI/HUD colors tint the same texture.
+ tasks.named('processResources') {
+     doLast {
+         int cell=36, count=16
+         def atlas=new java.awt.image.BufferedImage(cell,cell*count,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+         for(int r=1;r<=count;r++){
+             int size=2*r+1, oy=(r-1)*cell+1
+             for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                 int coverage=0
+                 for(int sy=0;sy<4;sy++)for(int sx=0;sx<4;sx++){
+                     double px=x+(sx+.5d)/4d, py=y+(sy+.5d)/4d
+                     double cx=Math.max(r,Math.min(size-r,px)),cy=Math.max(r,Math.min(size-r,py))
+                     if((px-cx)*(px-cx)+(py-cy)*(py-cy)<=r*r)coverage++
+                 }
+                 atlas.setRGB(x+1,oy+y,(Math.round(coverage*255f/16f)<<24)|0xFFFFFF)
+             }
+         }
+         def output=new File(destinationDir,'assets/icevisuals/textures/gui/rounded_masks.png')
+         output.parentFile.mkdirs()
+         javax.imageio.ImageIO.write(atlas,'png',output)
+     }
+ }
