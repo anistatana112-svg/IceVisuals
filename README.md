@@ -6,7 +6,7 @@
 
 [Скачать](https://github.com/anistatana112-svg/IceVisuals/releases) · [Сборки](https://github.com/anistatana112-svg/IceVisuals/actions) · [Telegram](https://t.me/IceVisualsIV)
 
-## IceVisuals Free v1.0.3
+## IceVisuals Free v1.0.4
 Бесплатно: визуальные модули и эффекты, настройка HUD и интерфейса, обновления через GitHub (теги free-v*), базовая кастомизация. До 3 новых пресетов. Без возможности надевать собственную косметику; просмотр косметики других пользователей доступен через Community.
 
 ## IceVisuals Plus — 150 ₽ / 30 дней
@@ -101,3 +101,5 @@ gradle --no-daemon build
 ## Известные ограничения
 
 Работа исправлений PvP-сейв и Music HUD, экспериментальных Mixin, Discord RPC, Kill Effect, Totem Effect и нового Target HUD в игре пока не подтверждена. При ошибке медиасеанса проверьте `logs/latest.log`. Прочность чужой экипировки зависит от данных, доступных клиенту.
+
+До входа в аккаунт все визуальные модули, HUD, клавиши и конфиги неактивны. Community и Discord RPC сохраняют свои настройки. После входа прежние настройки восстанавливаются без перезаписи файлов.

@@ -23,29 +23,33 @@ public final class IceVisualsClient implements ClientModInitializer {
     public static IceSettings settings;
     public static UpdateChecker updates;
     private boolean rightShiftDown;
+    private static IceSettings savedSettings;
+    private static boolean modulesUnlocked;
+    public static boolean modulesEnabled(){return modulesUnlocked&&PlusAccess.linked();}
 
     @Override public void onInitializeClient() {
-        settings = IceSettings.load();
-        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.0.3: account login required each Minecraft launch");
+        savedSettings = IceSettings.load();
+        settings = IceSettings.locked(savedSettings);
+        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.0.4: modules locked until authenticated");
         PlusAccess.init();
         CosmeticWorldRenderer.init();
         TrailEffect.init();
         updates = new UpdateChecker();
-        updates.check();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommandManager.literal("icevisuals")
                 .executes(c -> { open(IceVisualsScreen.Tab.VISUALS); return 1; })
                 .then(ClientCommandManager.literal("update")
                     .executes(c -> { open(IceVisualsScreen.Tab.UPDATE); return 1; }))
                 .then(ClientCommandManager.literal("check").executes(c -> {
-                    updates.check();
+                    if(modulesEnabled()) updates.check();
                     open(IceVisualsScreen.Tab.UPDATE);
                     return 1;
                 })));
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            handleMenuKey(client);
             PlusAccess.tick(client.player!=null&&client.world!=null);
+            syncModuleAccess(client);
+            handleMenuKey(client);
             OptimizationProfile.tick(client,settings);
             PcAnalysis.tick(client,settings);
             CommunityClient.tick(client,settings);
@@ -60,6 +64,23 @@ public final class IceVisualsClient implements ClientModInitializer {
             Identifier.of("icevisuals", "watermark"), (context, tick) -> renderWatermark(context));
     }
 
+    private static void syncModuleAccess(MinecraftClient client) {
+        boolean allowed=PlusAccess.linked();
+        if(allowed==modulesUnlocked) return;
+        if(allowed){
+            settings=savedSettings;
+            modulesUnlocked=true;
+            updates.check();
+        }else{
+            savedSettings=settings;
+            settings=IceSettings.locked(savedSettings);
+            modulesUnlocked=false;
+            // Undo changes to vanilla settings and clear pending visual effects.
+            OptimizationProfile.tick(client,settings);
+            PcAnalysis.tick(client,settings);
+        }
+        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("Modules {}",allowed?"unlocked":"locked; Community/RPC preferences preserved");
+    }
     private void handleMenuKey(MinecraftClient client) {
         var screen=client.currentScreen;
         boolean modScreen=screen!=null&&screen.getClass().getName().startsWith("dev.icevisuals.");
@@ -84,7 +105,7 @@ public final class IceVisualsClient implements ClientModInitializer {
 
     private static void renderWatermark(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.options.hudHidden) return;
+        if (!modulesEnabled() || mc.player == null || mc.options.hudHidden) return;
         int sw = mc.getWindow().getScaledWidth();
         ExtraVisuals.render(ctx, mc, settings);
         CombatEffects.render(ctx,mc,settings);

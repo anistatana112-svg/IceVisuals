@@ -45,10 +45,30 @@ public final class IceSettings {
             LoggerFactory.getLogger("IceVisuals").warn("Unable to read config", e);
         }
         IceSettings settings = new IceSettings();
-        settings.save();
+        try { Files.createDirectories(FILE.getParent()); Files.writeString(FILE, JSON.toJson(settings)); }
+        catch(Exception e){LoggerFactory.getLogger("IceVisuals").warn("Unable to create config",e);}
         return settings;
     }
+    // Runtime-only guest settings; never overwrite the real config.
+    private transient boolean lockedRuntime;
+    static IceSettings locked(IceSettings stored) {
+        IceSettings s = new IceSettings();
+        s.lockedRuntime=true;
+        s.watermark=false; s.fullGamma=false; s.autoAnalysis=false; s.chunkOptimizer=false;
+        s.keybindHud=false; s.handAnimations=false; s.trails=false; s.cosmeticCrown=false; s.cosmeticWings=false;
+        s.smallOffhand=false; s.noFire=false; s.killEffect=false; s.totemEffect=false; s.optimization=false;
+        s.crosshairEditor=false; s.memoryManager=false; s.maceHelper=false; s.damagerHelper=false;
+        s.damageNumbers=false; s.hitParticles=false; s.criticalEffect=false; s.autumn=false; s.weather=false;
+        s.blockOverlay=false; s.hitboxHelpers=false; s.pvpSave=false; s.customSky=false; s.music=false;
+        s.trajectories=false; s.armor=false; s.target=false; s.cooldown=false; s.snow=false; s.fakeName=false;
+        s.updateNotifications=false;
+        // Keep voluntary service preferences, not any other module or HUD transform.
+        s.communityEnabled=stored.communityEnabled; s.discordRpc=stored.discordRpc;
+        s.discordApplicationId=stored.discordApplicationId; s.discordImageKey=stored.discordImageKey;
+        return s;
+    }
     public void save() {
+        if(lockedRuntime || !PlusAccess.linked()) return;
         try {
             Files.createDirectories(FILE.getParent());
             Files.writeString(FILE, JSON.toJson(this));

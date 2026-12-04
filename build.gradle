@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 group = 'dev.icevisuals'
-version = '1.0.3'
+version = '1.0.4'
 base { archivesName = 'IceVisuals-Free' }
 
 repositories { mavenCentral() }
@@ -65,8 +65,27 @@ tasks.named('processResources') {
         def gui = new File(root,'textures/gui'); gui.mkdirs()
         byte[] free = java.util.Base64.decoder.decode(file('branding/free.png.b64').text.trim())
         byte[] plus = java.util.Base64.decoder.decode(file('branding/plus.png.b64').text.trim())
-        new File(root,'icon.png').bytes = free
-        new File(gui,'logo.png').bytes = free
-        new File(gui,'plus.png').bytes = plus
+        def circular = { byte[] bytes ->
+            def image = javax.imageio.ImageIO.read(new ByteArrayInputStream(bytes))
+            if (image == null) throw new GradleException('Invalid branding image')
+            int size = 48
+            def output = new java.awt.image.BufferedImage(size,size,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def g = output.createGraphics()
+            try {
+                g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+                g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+                g.setColor(java.awt.Color.WHITE)
+                g.fillOval(0,0,size,size)
+                g.setComposite(java.awt.AlphaComposite.SrcIn)
+                g.drawImage(image,0,0,size,size,null)
+            } finally { g.dispose() }
+            def out = new ByteArrayOutputStream()
+            javax.imageio.ImageIO.write(output,'png',out)
+            out.toByteArray()
+        }
+        byte[] roundedFree = circular(free), roundedPlus = circular(plus)
+        new File(root,'icon.png').bytes = roundedFree
+        new File(gui,'logo.png').bytes = roundedFree
+        new File(gui,'plus.png').bytes = roundedPlus
     }
 }
