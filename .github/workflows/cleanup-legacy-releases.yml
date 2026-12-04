@@ -1,0 +1,30 @@
+name: Remove legacy IceVisuals releases
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup-legacy-releases.yml']
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete only explicitly selected legacy release objects
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: anistatana112-svg/IceVisuals
+        run: |
+          set -euo pipefail
+          for pair in 466622179:v1.5 466613161:v1.4 466599335:v1.3 466530118:v1.2 466491439:v1.1 466467375:v1.0.9 465221891:v1.0.8 465199052:v1.0.7 465156937:v1.0.6 465143334:v1.0.4 465132153:v1.0.3 465115630:v1.0.1; do
+            id="${pair%%:*}"
+            expected="${pair#*:}"
+            current="$(gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.id == $id) | .tag_name")"
+            if [[ "$current" == "$expected" ]]; then
+              gh api -X DELETE "repos/$GH_REPO/releases/$id"
+              echo "Deleted $expected"
+            elif [[ -n "$current" ]]; then
+              echo "Unexpected release tag, refusing: $current" >&2
+              exit 1
+            fi
+          done
+          gh release list --repo "$GH_REPO" --limit 100
