@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 group = 'dev.icevisuals'
-version = '1.0'
+version = '1.0.1'
 base { archivesName = 'IceVisuals-Free' }
 
 repositories { mavenCentral() }
