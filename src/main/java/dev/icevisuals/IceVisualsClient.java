@@ -30,7 +30,7 @@ public final class IceVisualsClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         savedSettings = IceSettings.load();
         settings = IceSettings.locked(savedSettings);
-        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.0.9: browser authentication required");
+        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.1.0: browser authentication required");
         PlusAccess.init();
         CosmeticWorldRenderer.init();
         TrailEffect.init();
@@ -126,12 +126,12 @@ public final class IceVisualsClient implements ClientModInitializer {
             int width = 28 + mc.textRenderer.getWidth(label) + 10 + mc.textRenderer.getWidth(stats) + 14;
             int x = HudLayout.x("Watermark",(sw-width)/2), y = HudLayout.y("Watermark",7);
             HudLayout.begin(ctx,"Watermark",x,y);
-            FrostShape.round(ctx,x,y,width,26,13,0xDF101E30);
+            IceUi.hud(ctx,x,y,width,26);
             ctx.drawTexture(RenderPipelines.GUI_TEXTURED,PlusAccess.active()?Identifier.of("icevisuals","textures/gui/plus.png"):LOGO,x+4,y+4,0f,0f,18,18,48,48,48,48);
-            ctx.drawText(mc.textRenderer, label, x + 25, y + 9, ICE, true);
+            ctx.drawText(mc.textRenderer, label, x + 25, y + 9, IceUi.accent(), false);
             int sx = x + 25 + mc.textRenderer.getWidth(label) + 10;
             ctx.fill(sx - 5, y + 7, sx - 4, y + 19, 0xFF52718C);
-            ctx.drawText(mc.textRenderer, stats, sx, y + 9, LIGHT, false);
+            ctx.drawText(mc.textRenderer, stats, sx, y + 9, IceUi.TEXT, false);
             HudLayout.end(ctx);
         }
 
@@ -140,8 +140,8 @@ public final class IceVisualsClient implements ClientModInitializer {
             String line2 = "IceVisuals " + updates.release().version() + "  —  /icevisuals update";
             int w = Math.max(mc.textRenderer.getWidth(line1), mc.textRenderer.getWidth(line2)) + 20;
             int x = sw - w - 9, y = settings.watermark ? 44 : 8;
-            ctx.fill(x, y, x + w, y + 34, 0xE2152437);
-            ctx.fill(x, y, x + 2, y + 34, ICE);
+            IceUi.hud(ctx,x,y,w,34);
+            FrostShape.round(ctx,x+3,y+5,2,24,1,IceUi.accent());
             ctx.drawText(mc.textRenderer, line1, x + 9, y + 7, ICE, true);
             ctx.drawText(mc.textRenderer, line2, x + 9, y + 20, LIGHT, false);
         }
