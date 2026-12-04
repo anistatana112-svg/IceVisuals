@@ -26,6 +26,7 @@ public final class IceVisualsClient implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         settings = IceSettings.load();
+        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.0.3: account login required each Minecraft launch");
         PlusAccess.init();
         CosmeticWorldRenderer.init();
         TrailEffect.init();
@@ -43,6 +44,7 @@ public final class IceVisualsClient implements ClientModInitializer {
                 })));
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            handleMenuKey(client);
             PlusAccess.tick(client.player!=null&&client.world!=null);
             OptimizationProfile.tick(client,settings);
             PcAnalysis.tick(client,settings);
@@ -52,18 +54,27 @@ public final class IceVisualsClient implements ClientModInitializer {
             CombatEffects.tick(client,settings);
             BurstEffects.tick(client,settings);
             DiscordPresence.tick(settings,client.player!=null);
-            if(!PlusAccess.linked()&&client.currentScreen!=null&&client.currentScreen.getClass().getName().startsWith("dev.icevisuals.")&&!(client.currentScreen instanceof LoginScreen))client.setScreen(new LoginScreen(null,0));
-            boolean down = GLFW.glfwGetKey(client.getWindow().getHandle(),
-                GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
-            if (down && !rightShiftDown) {
-                if (client.currentScreen instanceof IceVisualsScreen screen) client.setScreen(screen.parentScreen());
-                else if (client.currentScreen instanceof ModuleScreen || client.currentScreen instanceof CosmeticsScreen || client.currentScreen instanceof PlusScreen || client.currentScreen instanceof LoginScreen) client.setScreen(null);
-                else if (client.currentScreen == null) client.setScreen(PlusAccess.linked()?new ModuleScreen(null):new LoginScreen(null,0));
-            }
-            rightShiftDown = down;
+
         });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
             Identifier.of("icevisuals", "watermark"), (context, tick) -> renderWatermark(context));
+    }
+
+    private void handleMenuKey(MinecraftClient client) {
+        var screen=client.currentScreen;
+        boolean modScreen=screen!=null&&screen.getClass().getName().startsWith("dev.icevisuals.");
+        if(modScreen&&!PlusAccess.linked()&&!(screen instanceof LoginScreen)){
+            client.setScreen(new LoginScreen(null,0));screen=client.currentScreen;
+        }
+        boolean down=GLFW.glfwGetKey(client.getWindow().getHandle(),GLFW.GLFW_KEY_RIGHT_SHIFT)==GLFW.GLFW_PRESS;
+        boolean pressed=down&&!rightShiftDown;rightShiftDown=down;
+        if(!pressed)return;
+        if(screen instanceof LoginScreen login){login.close();return;}
+        if(modScreen){client.setScreen(null);return;}
+        if(screen==null||screen instanceof net.minecraft.client.gui.screen.TitleScreen){
+            client.setScreen(PlusAccess.linked()?new ModuleScreen(screen):new LoginScreen(screen,0));
+            org.slf4j.LoggerFactory.getLogger("IceVisuals").info("Right Shift: {}",PlusAccess.linked()?"authenticated menu":"login required");
+        }
     }
 
     private static void open(IceVisualsScreen.Tab tab) {

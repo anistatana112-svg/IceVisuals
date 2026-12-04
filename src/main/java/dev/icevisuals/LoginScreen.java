@@ -19,10 +19,10 @@ final class LoginScreen extends Screen {
  @Override public void tick(){super.tick();if(PlusAccess.linked()){password.setText("");client.setScreen(new ModuleScreen(parent,tab));}}
  @Override public void render(DrawContext c,int mx,int my,float delta){int x=width/2-150,y=height/2-112;FrostShape.round(c,x,y,300,224,14,0xFFF0F7FC);
  c.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,IceVisualsClient.LOGO,x+14,y+10,0f,0f,28,28,48,48,48,48);
- c.drawText(textRenderer,"Вход в IceVisuals",x+50,y+13,0xFF397EBA,true);c.drawText(textRenderer,"Один аккаунт для Free и Plus",x+50,y+26,0xFF23394B,false);
+ c.drawText(textRenderer,"Вход в IceVisuals",x+50,y+13,0xFF397EBA,true);c.drawText(textRenderer,"Обязательный вход для Free и Plus",x+50,y+26,0xFF23394B,false);
  c.drawText(textRenderer,"Логин от сайта",x+15,y+51,0xFF23394B,false);c.drawText(textRenderer,"Пароль от сайта",x+15,y+95,0xFF23394B,false);
  submit.active=!PlusAccess.busy();super.render(c,mx,my,delta);
- c.drawText(textRenderer,textRenderer.trimToWidth(PlusAccess.status(),270),x+15,y+194,0xFF397EBA,false);c.drawText(textRenderer,textRenderer.trimToWidth("Пароль не сохраняется. Вход привязывает устройство.",270),x+15,y+207,0xFF536F83,false);
+ c.drawText(textRenderer,textRenderer.trimToWidth(PlusAccess.status(),270),x+15,y+194,0xFF397EBA,false);c.drawText(textRenderer,textRenderer.trimToWidth("Вход обязателен при каждом запуске Minecraft.",270),x+15,y+207,0xFF536F83,false);
  }
  @Override public void close(){if(password!=null)password.setText("");client.setScreen(parent);}
 }

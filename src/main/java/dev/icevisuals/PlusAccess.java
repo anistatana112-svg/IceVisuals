@@ -9,7 +9,7 @@ import java.security.MessageDigest;
 import com.google.gson.*;
 import net.fabricmc.loader.api.FabricLoader;
 public final class PlusAccess {
- public static final String ACCOUNT_URL="https://icevisualss.pages.dev/account.html";
+ public static final String ACCOUNT_URL="https://icevisualss.pages.dev/account";
  private static final String API="https://icevisualss.pages.dev/api/client/";
  private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("icevisuals").resolve("account.session");
  private static final HttpClient HTTP=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(6)).followRedirects(HttpClient.Redirect.NEVER).build();
@@ -24,7 +24,7 @@ public final class PlusAccess {
  public static String proof(){return active()?proof:"";}
  public static String badge(){var s=IceVisualsClient.settings;return active()&&s!=null?new String[]{"✦","❄","◆"}[Math.floorMod(s.plusBadge,3)]:"";}
  private static void writePrivate(Path path,String value)throws java.io.IOException{Files.writeString(path,value,StandardOpenOption.CREATE,StandardOpenOption.TRUNCATE_EXISTING);try{Files.setPosixFilePermissions(path,java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));}catch(UnsupportedOperationException ignored){}}
- static void init(){try{Files.createDirectories(FILE.getParent());Path id=FILE.resolveSibling("device-installation");String seed=Files.exists(id)?Files.readString(id).trim():"";if(!seed.matches("[a-f0-9]{64}")){byte[] bytes=new byte[32];new SecureRandom().nextBytes(bytes);seed=HexFormat.of().formatHex(bytes);writePrivate(id,seed);}hwid=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(seed.getBytes(java.nio.charset.StandardCharsets.UTF_8)));if(Files.exists(FILE))token=Files.readString(FILE).trim();if(!token.matches("[a-f0-9]{64}"))token="";if(!token.isEmpty())status="Проверка привязки…";}catch(Exception e){status="Ошибка чтения привязки";}}
+ static void init(){try{Files.createDirectories(FILE.getParent());Path id=FILE.resolveSibling("device-installation");String seed=Files.exists(id)?Files.readString(id).trim():"";if(!seed.matches("[a-f0-9]{64}")){byte[] bytes=new byte[32];new SecureRandom().nextBytes(bytes);seed=HexFormat.of().formatHex(bytes);writePrivate(id,seed);}hwid=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(seed.getBytes(java.nio.charset.StandardCharsets.UTF_8)));token="";invalidate();status="Войдите в аккаунт";try{Files.deleteIfExists(FILE);}catch(java.io.IOException ignored){}}catch(Exception e){status="Ошибка чтения привязки";}}
  static boolean busy(){return busy;}
  static synchronized void login(String username,String password){
   if(busy)return;
@@ -37,7 +37,7 @@ public final class PlusAccess {
   HTTP.sendAsync(req,HttpResponse.BodyHandlers.ofString()).whenComplete((r,e)->{synchronized(PlusAccess.class){busy=false;if(g!=generation)return;
    if(e!=null){status="Нет соединения с сайтом";return;}
    if(r.statusCode()!=200){status=switch(r.statusCode()){case 401->"Неверный логин или пароль / блокировка";case 403->"Смените временный пароль на сайте";case 409->"Другое устройство: нужен сброс HWID";case 429->"Слишком много попыток";default->"Ошибка сайта HTTP "+r.statusCode();};return;}
-   try{String k=JsonParser.parseString(r.body()).getAsJsonObject().get("token").getAsString();if(!k.matches("[a-f0-9]{64}"))throw new IllegalStateException();writePrivate(FILE,k);token=k;next=0;status="Проверка аккаунта…";tick(lastPlaying);}catch(Exception bad){status="Не удалось сохранить сессию";}
+   try{String k=JsonParser.parseString(r.body()).getAsJsonObject().get("token").getAsString();if(!k.matches("[a-f0-9]{64}"))throw new IllegalStateException();token=k;next=0;status="Проверка аккаунта…";tick(lastPlaying);}catch(Exception bad){status="Некорректный ответ авторизации";}
   }});
  }
  private static void invalidate(){expires=lease=0;linked=false;proof="";nick="";}
@@ -48,7 +48,7 @@ public final class PlusAccess {
   var req=HttpRequest.newBuilder(URI.create(API+(playing?"ping":"status"))).timeout(Duration.ofSeconds(10)).header("Content-Type","application/json").header("Authorization","Bearer "+k).POST(HttpRequest.BodyPublishers.ofString(b.toString())).build();
   HTTP.sendAsync(req,HttpResponse.BodyHandlers.ofString()).whenComplete((r,e)->{synchronized(PlusAccess.class){busy=false;if(g!=generation)return;
    if(e!=null){invalidate();status="Нет соединения с сайтом";return;}
-   if(r.statusCode()!=200){invalidate();status=switch(r.statusCode()){case 401->"Токен отозван или аккаунт заблокирован";case 409->"Другое устройство: нужен сброс HWID";case 429->"Слишком много запросов";default->"Ошибка сайта HTTP "+r.statusCode();};if(r.statusCode()==401||r.statusCode()==409){next=Long.MAX_VALUE;}return;}
+   if(r.statusCode()!=200){invalidate();status=switch(r.statusCode()){case 401->"Токен отозван или аккаунт заблокирован";case 409->"Другое устройство: нужен сброс HWID";case 429->"Слишком много запросов";default->"Ошибка сайта HTTP "+r.statusCode();};if(r.statusCode()==401||r.statusCode()==409){token="";next=Long.MAX_VALUE;}return;}
    try{var o=JsonParser.parseString(r.body()).getAsJsonObject();if(!o.has("ok")||!o.get("ok").getAsBoolean())throw new IllegalStateException();linked=true;expires=o.get("plus").getAsBoolean()?o.get("expires").getAsLong():0;lease=System.currentTimeMillis()/1000+75;nick=o.has("nick")?o.get("nick").getAsString():"";proof=o.has("proof")?o.get("proof").getAsString():"";status="Устройство привязано";}catch(Exception bad){invalidate();status="Некорректный ответ сайта";}
   }});
  }
