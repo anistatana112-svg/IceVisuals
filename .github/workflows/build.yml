@@ -24,28 +24,72 @@ jobs:
           mkdir -p src/main/resources/assets/icevisuals
           curl --fail --silent --show-error --retry 4 --retry-delay 4 --max-time 25 https://icevisualss.pages.dev/api/browser-key | jq -er 'select(.algorithm=="Ed25519") | .key | select(test("^[A-Za-z0-9_-]{43}$"))' > src/main/resources/assets/icevisuals/auth-public-key.txt
       - name: Build Fabric mod
-        run: gradle --no-daemon build
+        run: gradle --no-daemon build protectRelease
       - name: Verify authentication classes in release JAR
         run: |
-          jar tf build/libs/IceVisuals-Free-1.0.7.jar > /tmp/icevisuals-jar.txt
+          jar tf build/libs/IceVisuals-Free-1.0.8.jar > /tmp/icevisuals-jar.txt
           grep -Fx 'dev/icevisuals/LoginScreen.class' /tmp/icevisuals-jar.txt
           grep -Fx 'assets/icevisuals/auth-public-key.txt' /tmp/icevisuals-jar.txt
           grep -Fx 'dev/icevisuals/PlusAccess.class' /tmp/icevisuals-jar.txt
-          javap -p -classpath build/libs/IceVisuals-Free-1.0.7.jar dev.icevisuals.IceVisualsClient | grep -F handleMenuKey
-      - uses: actions/upload-artifact@v4
+          javap -p -classpath build/libs/IceVisuals-Free-1.0.8.jar dev.icevisuals.IceVisualsClient | grep -F handleMenuKey
+      - name: Verify protected release contents
+        run: |
+          set -euo pipefail
+          file=build/protected/IceVisuals-Free-1.0.8.jar
+          jar tf "$file" > /tmp/icevisuals-protected.txt
+          grep -Fx 'dev/icevisuals/IceVisualsClient.class' /tmp/icevisuals-protected.txt
+          grep -Fx 'dev/icevisuals/mixin/TabMixin.class' /tmp/icevisuals-protected.txt
+          grep -Fx 'assets/icevisuals/auth-public-key.txt' /tmp/icevisuals-protected.txt
+          grep -Eq '^dev/icevisuals/[a-z][0-9]+\.class
         with:
-          name: IceVisuals-Free-1.0.7-Fabric-1.21.11
+          name: IceVisuals-Free-1.0.8-Fabric-1.21.11
+          path: |
+            build/protected/IceVisuals-Free-1.0.8.jar
+          if-no-files-found: error
+
+      - name: Publish Free v1.0.8 once after successful build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view free-v1.0.8 >/dev/null 2>&1; then
+            gh release create free-v1.0.8 build/protected/IceVisuals-Free-1.0.8.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.0.8" --notes "Fabric 1.21.11 / Java 21. Free: визуальные модули, HUD, GitHub-обновления. Вход через браузер с подписанным кодом, сессия 24 часа без HTTPS из Java, обфусцированный JAR, 150 ₽ / 30 дней. Требуется актуальный Worker сайта и Community." --latest
+          fi
+ /tmp/icevisuals-protected.txt
+          ! grep -Fxq 'dev/icevisuals/PlusAccess.class' /tmp/icevisuals-protected.txt
+          ! grep -Eq '\.java
+        with:
+          name: IceVisuals-Free-1.0.8-Fabric-1.21.11
           path: |
             build/libs/IceVisuals-*.jar
             !build/libs/*-sources.jar
             !build/libs/*-dev.jar
           if-no-files-found: error
 
-      - name: Publish Free v1.0.7 once after successful build
+      - name: Publish Free v1.0.8 once after successful build
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view free-v1.0.7 >/dev/null 2>&1; then
-            gh release create free-v1.0.7 build/libs/IceVisuals-Free-1.0.7.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.0.7" --notes "Fabric 1.21.11 / Java 21. Free: визуальные модули, HUD, GitHub-обновления. Вход через браузер с подписанным кодом, сессия 30 минут без HTTPS из Java, 150 ₽ / 30 дней. Требуется актуальный Worker сайта и Community." --latest
+          if ! gh release view free-v1.0.8 >/dev/null 2>&1; then
+            gh release create free-v1.0.8 build/libs/IceVisuals-Free-1.0.8.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.0.8" --notes "Fabric 1.21.11 / Java 21. Free: визуальные модули, HUD, GitHub-обновления. Вход через браузер с подписанным кодом, сессия 30 минут без HTTPS из Java, 150 ₽ / 30 дней. Требуется актуальный Worker сайта и Community." --latest
+          fi
+ /tmp/icevisuals-protected.txt
+          sha256sum "$file"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IceVisuals-Free-1.0.8-Fabric-1.21.11
+          path: |
+            build/libs/IceVisuals-*.jar
+            !build/libs/*-sources.jar
+            !build/libs/*-dev.jar
+          if-no-files-found: error
+
+      - name: Publish Free v1.0.8 once after successful build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view free-v1.0.8 >/dev/null 2>&1; then
+            gh release create free-v1.0.8 build/libs/IceVisuals-Free-1.0.8.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.0.8" --notes "Fabric 1.21.11 / Java 21. Free: визуальные модули, HUD, GitHub-обновления. Вход через браузер с подписанным кодом, сессия 30 минут без HTTPS из Java, 150 ₽ / 30 дней. Требуется актуальный Worker сайта и Community." --latest
           fi

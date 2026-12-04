@@ -10,6 +10,7 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class PlusAccess {
  public static final String ACCOUNT_URL="https://icevisualss.pages.dev/account";
  private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("icevisuals").resolve("account.session");
+ private static final long SESSION_SECONDS=86400L;
  private static final SecureRandom RNG=new SecureRandom();
  private static volatile String hwid="",challenge="",status="Войдите через браузер",nick="";
  private static volatile long expires,lease,leaseNanos,plusNanos;
@@ -44,7 +45,7 @@ public final class PlusAccess {
   if(verificationKey==null||hwid.isEmpty()){status="Ключ входа недоступен";return ACCOUNT_URL;}
   if(challenge.isEmpty())challenge=random();
   status="Подтвердите вход в браузере";
-  return ACCOUNT_URL+"#ice_challenge="+challenge+"&ice_hwid="+hwid;
+  return ACCOUNT_URL+"#ice_challenge="+challenge+"&ice_hwid="+hwid+"&ice_v=2";
  }
  static synchronized void accept(String code){
   if(verificationKey==null||hwid.isEmpty()||challenge.isEmpty()){status="Сначала откройте вход через браузер";return;}
@@ -57,10 +58,10 @@ public final class PlusAccess {
    JsonObject o=JsonParser.parseString(new String(Base64.getUrlDecoder().decode(p[0]),StandardCharsets.UTF_8)).getAsJsonObject();
    long t=now(),iat=o.get("iat").getAsLong(),end=o.get("exp").getAsLong(),plus=o.get("plusExpires").getAsLong();
    String username=o.get("nick").getAsString();
-   if(o.get("v").getAsInt()!=1||!"icevisuals-browser".equals(o.get("aud").getAsString())||!challenge.equals(o.get("challenge").getAsString())||!hwid.equals(o.get("hwid").getAsString())||!username.matches("[A-Za-z0-9_]{3,16}")||iat>t+60||end<=t||end-iat!=1800||end>t+1860||plus<0)throw new SecurityException();
+   if(o.get("v").getAsInt()!=1||!"icevisuals-browser".equals(o.get("aud").getAsString())||!challenge.equals(o.get("challenge").getAsString())||!hwid.equals(o.get("hwid").getAsString())||!username.matches("[A-Za-z0-9_]{3,16}")||iat>t+60||end<=t||end-iat!=SESSION_SECONDS||end>t+SESSION_SECONDS+60||plus<0)throw new SecurityException();
    long n=System.nanoTime();
-   lease=end;leaseNanos=n+Math.min(1800,end-t)*1000000000L;
-   expires=plus;plusNanos=n+Math.max(0,Math.min(1800,Math.min(end-t,plus-t)))*1000000000L;
+   lease=end;leaseNanos=n+Math.min(SESSION_SECONDS,end-t)*1000000000L;
+   expires=plus;plusNanos=n+Math.max(0,Math.min(SESSION_SECONDS,Math.min(end-t,plus-t)))*1000000000L;
    nick=username;linked=true;challenge="";status="Вход подтверждён";
   }catch(Exception e){status="Неверный или просроченный код. Откройте браузер заново.";}
  }
