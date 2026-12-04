@@ -13,17 +13,21 @@ public final class ProtectJar {
   Path in=Path.of(args[0]),out=Path.of(args[1]);Files.createDirectories(out.getParent());
   Map<String,byte[]> files=new TreeMap<>();
   try(JarFile j=new JarFile(in.toFile())){var entries=j.entries();while(entries.hasMoreElements()){var e=entries.nextElement();if(!e.isDirectory())try(var stream=j.getInputStream(e)){files.put(e.getName(),stream.readAllBytes());}}}
-  Map<String,String> names=new TreeMap<>(),methods=new HashMap<>();
+  Map<String,String> names=new TreeMap<>(),methods=new HashMap<>(),fields=new HashMap<>();
   int classId=0;
   for(String f:files.keySet())if(f.endsWith(".class")){String n=f.substring(0,f.length()-6);if(eligible(n)){
     if(n.contains("$")){String outer=n.substring(0,n.indexOf('$'));String mapped=names.get(outer);if(mapped!=null)names.put(n,mapped+"$"+n.substring(n.indexOf('$')+1));else names.put(n,P+"a"+(++classId));}
     else names.put(n,P+"a"+(++classId));
   }}
-  int[] count={0};
+  int[] count={0},fieldCount={0};
   for(var e:files.entrySet())if(e.getKey().endsWith(".class")){
     ClassReader reader=new ClassReader(e.getValue());String n=reader.getClassName();
     if(!eligible(n)||(reader.getAccess()&(Opcodes.ACC_ENUM|Opcodes.ACC_RECORD))!=0)continue;
     reader.accept(new ClassVisitor(Opcodes.ASM9){
+      @Override public FieldVisitor visitField(int a,String name,String desc,String sig,Object value){
+        if((a&Opcodes.ACC_PRIVATE)!=0&&!name.equals("serialVersionUID"))fields.put(n+"."+name+desc,"f"+(++fieldCount[0]));
+        return null;
+      }
       @Override public MethodVisitor visitMethod(int a,String name,String desc,String sig,String[] ex){
         if(privateMethod(a,name))methods.put(n+"."+name+desc,"m"+(++count[0]));return null;
       }
@@ -31,6 +35,7 @@ public final class ProtectJar {
   }
   Remapper remap=new Remapper(){
     @Override public String map(String n){return names.getOrDefault(n,n);}
+    @Override public String mapFieldName(String owner,String name,String desc){return fields.getOrDefault(owner+"."+name+desc,name);}
     @Override public String mapMethodName(String owner,String name,String desc){return methods.getOrDefault(owner+"."+name+desc,name);}
   };
   if(names.size()<10)throw new IllegalStateException("Unexpectedly few protected classes");
@@ -53,6 +58,6 @@ public final class ProtectJar {
     JarEntry entry=new JarEntry(name);entry.setTime(0);jar.putNextEntry(entry);jar.write(bytes);jar.closeEntry();
    }
   }
-  System.out.println("Protected "+names.size()+" internal classes and "+methods.size()+" private methods. Fabric/Mixin and serialized field names preserved.");
+  System.out.println("Protected "+names.size()+" internal classes and "+methods.size()+" private methods and "+fields.size()+" private fields. Fabric/Mixin and serialized field names preserved.");
  }
 }

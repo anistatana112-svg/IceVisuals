@@ -28,12 +28,17 @@ final class DeviceIdentity {
                 byte[] random=new byte[32];
                 new SecureRandom().nextBytes(random);
                 String seed=HexFormat.of().formatHex(random);
+                Path temporary;
                 try {
-                    Files.createFile(ID, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+                    temporary=Files.createTempFile(DIRECTORY,"identity-", ".tmp",PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
                 } catch (UnsupportedOperationException e) {
-                    Files.createFile(ID);
+                    temporary=Files.createTempFile(DIRECTORY,"identity-", ".tmp");
                 }
-                Files.writeString(ID, seed, StandardCharsets.US_ASCII, StandardOpenOption.WRITE);
+                try {
+                    Files.writeString(temporary,seed,StandardCharsets.US_ASCII,StandardOpenOption.TRUNCATE_EXISTING);
+                    try { Files.move(temporary,ID,StandardCopyOption.ATOMIC_MOVE); }
+                    catch(AtomicMoveNotSupportedException e){ Files.move(temporary,ID); }
+                } finally { Files.deleteIfExists(temporary); }
             }
         }
         String seed=read(ID);
