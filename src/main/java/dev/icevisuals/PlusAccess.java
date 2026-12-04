@@ -11,9 +11,9 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class PlusAccess {
  public static final String ACCOUNT_URL="https://icevisualss.pages.dev/account.html";
  private static final String API="https://icevisualss.pages.dev/api/client/";
- private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("icevisuals").resolve("device.token");
+ private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("icevisuals").resolve("account.session");
  private static final HttpClient HTTP=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(6)).followRedirects(HttpClient.Redirect.NEVER).build();
- private static volatile String token="",hwid="",status="Устройство не привязано",nick="",proof="";
+ private static volatile String token="",hwid="",status="Войдите в аккаунт",nick="",proof="";
  private static volatile long expires,lease,next;
  private static volatile boolean linked,busy;
  private static boolean lastPlaying;
@@ -25,9 +25,23 @@ public final class PlusAccess {
  public static String badge(){var s=IceVisualsClient.settings;return active()&&s!=null?new String[]{"✦","❄","◆"}[Math.floorMod(s.plusBadge,3)]:"";}
  private static void writePrivate(Path path,String value)throws java.io.IOException{Files.writeString(path,value,StandardOpenOption.CREATE,StandardOpenOption.TRUNCATE_EXISTING);try{Files.setPosixFilePermissions(path,java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));}catch(UnsupportedOperationException ignored){}}
  static void init(){try{Files.createDirectories(FILE.getParent());Path id=FILE.resolveSibling("device-installation");String seed=Files.exists(id)?Files.readString(id).trim():"";if(!seed.matches("[a-f0-9]{64}")){byte[] bytes=new byte[32];new SecureRandom().nextBytes(bytes);seed=HexFormat.of().formatHex(bytes);writePrivate(id,seed);}hwid=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(seed.getBytes(java.nio.charset.StandardCharsets.UTF_8)));if(Files.exists(FILE))token=Files.readString(FILE).trim();if(!token.matches("[a-f0-9]{64}"))token="";if(!token.isEmpty())status="Проверка привязки…";}catch(Exception e){status="Ошибка чтения привязки";}}
- static synchronized void activate(String key){key=key.trim();if(!key.matches("[a-f0-9]{64}")){status="Токен должен содержать 64 hex-символа";return;}try{Files.createDirectories(FILE.getParent());writePrivate(FILE,key);token=key;invalidate();generation++;next=0;status="Проверка токена…";}catch(Exception e){status="Не удалось сохранить токен";}}
+ static boolean busy(){return busy;}
+ static synchronized void login(String username,String password){
+  if(busy)return;
+  username=username.trim();
+  if(!username.matches("[A-Za-z0-9_]{3,16}")||password.isEmpty()||password.length()>128){status="Введите логин и пароль от сайта";return;}
+  if(hwid.isEmpty()){status="Не удалось прочитать идентификатор установки";return;}
+  clear();final long g=generation;busy=true;status="Вход в аккаунт…";
+  var b=new JsonObject();b.addProperty("nick",username);b.addProperty("password",password);b.addProperty("hwid",hwid);
+  var req=HttpRequest.newBuilder(URI.create(API+"login")).timeout(Duration.ofSeconds(15)).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(b.toString())).build();
+  HTTP.sendAsync(req,HttpResponse.BodyHandlers.ofString()).whenComplete((r,e)->{synchronized(PlusAccess.class){busy=false;if(g!=generation)return;
+   if(e!=null){status="Нет соединения с сайтом";return;}
+   if(r.statusCode()!=200){status=switch(r.statusCode()){case 401->"Неверный логин или пароль / блокировка";case 403->"Смените временный пароль на сайте";case 409->"Другое устройство: нужен сброс HWID";case 429->"Слишком много попыток";default->"Ошибка сайта HTTP "+r.statusCode();};return;}
+   try{String k=JsonParser.parseString(r.body()).getAsJsonObject().get("token").getAsString();if(!k.matches("[a-f0-9]{64}"))throw new IllegalStateException();writePrivate(FILE,k);token=k;next=0;status="Проверка аккаунта…";tick(lastPlaying);}catch(Exception bad){status="Не удалось сохранить сессию";}
+  }});
+ }
  private static void invalidate(){expires=lease=0;linked=false;proof="";nick="";}
- static synchronized void clear(){generation++;token="";invalidate();next=0;status="Устройство отвязано локально";try{Files.deleteIfExists(FILE);}catch(Exception e){status="Не удалось удалить токен с диска";}}
+ static synchronized void clear(){generation++;token="";invalidate();next=0;status="Вы вышли из аккаунта";try{Files.deleteIfExists(FILE);}catch(Exception e){status="Не удалось удалить токен с диска";}}
  static synchronized void tick(boolean playing){
   long now=System.currentTimeMillis();if(playing!=lastPlaying){lastPlaying=playing;next=0;}if(token.isEmpty()||hwid.isEmpty()||busy||now<next)return;
   busy=true;next=now+30000;final long g=generation;final String k=token;var b=new JsonObject();b.addProperty("hwid",hwid);b.addProperty("playing",playing);

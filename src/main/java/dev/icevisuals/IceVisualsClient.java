@@ -52,12 +52,13 @@ public final class IceVisualsClient implements ClientModInitializer {
             CombatEffects.tick(client,settings);
             BurstEffects.tick(client,settings);
             DiscordPresence.tick(settings,client.player!=null);
+            if(!PlusAccess.linked()&&client.currentScreen!=null&&client.currentScreen.getClass().getName().startsWith("dev.icevisuals.")&&!(client.currentScreen instanceof LoginScreen))client.setScreen(new LoginScreen(null,0));
             boolean down = GLFW.glfwGetKey(client.getWindow().getHandle(),
                 GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
             if (down && !rightShiftDown) {
                 if (client.currentScreen instanceof IceVisualsScreen screen) client.setScreen(screen.parentScreen());
-                else if (client.currentScreen instanceof ModuleScreen || client.currentScreen instanceof CosmeticsScreen || client.currentScreen instanceof PlusScreen) client.setScreen(null);
-                else if (client.currentScreen == null) client.setScreen(new ModuleScreen(null));
+                else if (client.currentScreen instanceof ModuleScreen || client.currentScreen instanceof CosmeticsScreen || client.currentScreen instanceof PlusScreen || client.currentScreen instanceof LoginScreen) client.setScreen(null);
+                else if (client.currentScreen == null) client.setScreen(PlusAccess.linked()?new ModuleScreen(null):new LoginScreen(null,0));
             }
             rightShiftDown = down;
         });
@@ -67,7 +68,7 @@ public final class IceVisualsClient implements ClientModInitializer {
 
     private static void open(IceVisualsScreen.Tab tab) {
         MinecraftClient client = MinecraftClient.getInstance();
-        client.execute(() -> client.setScreen(new ModuleScreen(null,tab==IceVisualsScreen.Tab.UPDATE?1:0)));
+        client.execute(() -> {int t=tab==IceVisualsScreen.Tab.UPDATE?1:0;client.setScreen(PlusAccess.linked()?new ModuleScreen(null,t):new LoginScreen(null,t));});
     }
 
     private static void renderWatermark(DrawContext ctx) {

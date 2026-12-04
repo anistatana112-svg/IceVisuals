@@ -22,18 +22,18 @@ jobs:
         run: gradle --no-daemon build
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-Free-1.0.1-Fabric-1.21.11
+          name: IceVisuals-Free-1.0.2-Fabric-1.21.11
           path: |
             build/libs/IceVisuals-*.jar
             !build/libs/*-sources.jar
             !build/libs/*-dev.jar
           if-no-files-found: error
 
-      - name: Publish Free v1.0.1 once after successful build
+      - name: Publish Free v1.0.2 once after successful build
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view free-v1.0.1 >/dev/null 2>&1; then
-            gh release create free-v1.0.1 build/libs/IceVisuals-Free-1.0.1.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.0.1" --notes "Fabric 1.21.11 / Java 21. Free: визуальные модули, HUD, GitHub-обновления. Plus: привязка устройства через личный кабинет, 150 ₽ / 30 дней. Требуется актуальный Worker сайта и Community." --latest=false
+          if ! gh release view free-v1.0.2 >/dev/null 2>&1; then
+            gh release create free-v1.0.2 build/libs/IceVisuals-Free-1.0.2.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.0.2" --notes "Fabric 1.21.11 / Java 21. Free: визуальные модули, HUD, GitHub-обновления. Обязательный вход в аккаунт сайта для Free и Plus, 150 ₽ / 30 дней. Требуется актуальный Worker сайта и Community." --latest=false
           fi
