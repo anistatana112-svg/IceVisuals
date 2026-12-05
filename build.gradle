@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 group = 'dev.icevisuals'
-version = '1.1.1'
+version = '1.1.2'
 base { archivesName = 'IceVisuals-Free' }
 
 repositories { mavenCentral() }
@@ -138,5 +138,38 @@ tasks.named('processResources') {
         def output=new File(destinationDir,'assets/icevisuals/textures/gui/rounded_masks.png')
         output.parentFile.mkdirs()
         javax.imageio.ImageIO.write(atlas,'png',output)
+    }
+}
+
+// Draw the menu artwork once at build time. The client batches tinted atlas quads.
+tasks.named('processResources') {
+    doLast {
+        def gui = new File(destinationDir, 'assets/icevisuals/textures/gui')
+        gui.mkdirs()
+        def atlas = new java.awt.image.BufferedImage(1024, 1024, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        def g = atlas.createGraphics()
+        try {
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+            g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+            g.setColor(java.awt.Color.WHITE)
+            g.setFont(new java.awt.Font('SansSerif', java.awt.Font.PLAIN, 37))
+            def alphabet = (32..126).collect { (char)it } + (0x400..0x45f).collect { (char)it } + ['—','–','…','•','×','→']
+            alphabet.eachWithIndex { ch, i ->
+                int x = (i % 16) * 64, y = i.intdiv(16) * 64
+                def glyphGraphics = g.create()
+                try {
+                    glyphGraphics.translate(x+2, y)
+                    int advance = Math.max(1,g.getFontMetrics().stringWidth(ch.toString()))
+                    glyphGraphics.scale(46d/advance, 1d)
+                    glyphGraphics.drawString(ch.toString(), 0, 40)
+                } finally { glyphGraphics.dispose() }
+            }
+            g.setFont(new java.awt.Font('SansSerif', java.awt.Font.BOLD, 54))
+            g.drawString('IceVisuals', 2, 894)
+            g.fillRoundRect(0, 920, 100, 52, 52, 52)
+            g.fillOval(108, 920, 40, 40)
+        } finally { g.dispose() }
+        javax.imageio.ImageIO.write(atlas, 'png', new File(gui, 'drawn_menu.png'))
+        new File(gui,'drawn_menu.png.mcmeta').text='{"texture":{"blur":true,"clamp":true}}'
     }
 }

@@ -17,13 +17,13 @@ public final class IceVisualsScreen extends Screen {
  private void toggle(int i){var s=IceVisualsClient.settings;switch(i){case 0->s.armor=!s.armor;case 1->s.target=!s.target;case 2->s.cooldown=!s.cooldown;case 3->s.watermark=!s.watermark;case 4->s.snow=!s.snow;case 5->s.fakeName=!s.fakeName;case 6->s.customSky=!s.customSky;case 7->s.trajectories=!s.trajectories;case 8->s.music=!s.music;case 9->s.updateNotifications=!s.updateNotifications;}s.save();}
  private static boolean hit(int mx,int my,int x,int y,int w,int h){return mx>=x&&my>=y&&mx<x+w&&my<y+h;}
  private void round(DrawContext c,int x,int y,int w,int h,int r,int color){FrostShape.round(c,x,y,w,h,r,color);}
- private void label(DrawContext c,String s,int x,int y,int color){c.drawText(textRenderer,s,x,y,color,false);}
+ private void label(DrawContext c,String s,int x,int y,int color){MenuInk.draw(c,textRenderer,s,x,y,color,false);}
  private boolean button(DrawContext c,String s,int x,int y,int w,int mx,int my,boolean click){boolean hover=hit(mx,my,x,y,w,20);round(c,x,y,w,20,5,hover?IceUi.HOVER:IceUi.SURFACE);label(c,s,x+5,y+6,IceUi.TEXT);return hover&&click;}
  @Override public void render(DrawContext c,int mx,int my,float delta){
  boolean l=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),0)==GLFW.GLFW_PRESS,r=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),1)==GLFW.GLFW_PRESS;boolean click=l&&!leftDown,rc=r&&!rightDown;leftDown=l;rightDown=r;
  int w=Math.min(370,width-16),h=Math.min(224,height-12),x=(width-w)/2,y=(height-h)/2;int ink=IceUi.TEXT,blue=IceUi.accent();
  IceUi.backdrop(c,width,height);IceUi.panel(c,x,y,w,h);
- FrostShape.snow(c,x+17,y+14);label(c,"IceVisuals",x+29,y+10,blue);label(c,updates.currentVersion(),x+12,y+23,0xFF718899);
+ FrostShape.snow(c,x+17,y+14);MenuInk.title(c,x+29,y+6,blue);label(c,updates.currentVersion(),x+12,y+23,0xFF718899);
  
  if(button(c,"×",x+w-27,y+5,19,mx,my,click)){close();return;}
  String[] tabs={"HUD","Визуалы","Бой","Оптим.","Игровые","Update"};Tab[] values={Tab.VISUALS,Tab.EXTRAS,Tab.COMBAT,Tab.EXTRAS,Tab.EXTRAS,Tab.UPDATE};int tw=(w-24)/6;

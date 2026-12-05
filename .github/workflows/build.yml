@@ -28,7 +28,7 @@ jobs:
       - name: Verify protected release contents
         run: |
           set -euo pipefail
-          file=build/protected/IceVisuals-Free-1.1.1.jar
+          file=build/protected/IceVisuals-Free-1.1.2.jar
           jar tf "$file" > /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/IceVisualsClient.class' /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/mixin/TabMixin.class' /tmp/icevisuals-protected.txt
@@ -39,17 +39,18 @@ jobs:
           grep -Eq '^dev/icevisuals/[a-z][0-9]+[.]class$' /tmp/icevisuals-protected.txt
           ! grep -Fxq 'dev/icevisuals/PlusAccess.class' /tmp/icevisuals-protected.txt
           ! grep -Eq '[.]java$' /tmp/icevisuals-protected.txt
+          grep -Fx 'assets/icevisuals/textures/gui/drawn_menu.png' /tmp/icevisuals-protected.txt
           sha256sum "$file"
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-Free-1.1.1-Fabric-1.21.11
-          path: build/protected/IceVisuals-Free-1.1.1.jar
+          name: IceVisuals-Free-1.1.2-Fabric-1.21.11
+          path: build/protected/IceVisuals-Free-1.1.2.jar
           if-no-files-found: error
-      - name: Publish protected Free v1.1.1
+      - name: Publish protected Free v1.1.2
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view free-v1.1.1 >/dev/null 2>&1; then
-            gh release create free-v1.1.1 build/protected/IceVisuals-Free-1.1.1.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.1.1" --notes "Fabric 1.21.11 / Java 21. Neon Ice: новое меню, вкладки, HUD, гардероб. Атлас масок GPU, кэширование косметики, оптимизация Trails и Trajectories. Сессия 24 часа, защищённый JAR. Free / Plus. Время Plus ограничено сроком подписки. Требуется актуальный сайт." --latest
+          if ! gh release view free-v1.1.2 >/dev/null 2>&1; then
+            gh release create free-v1.1.2 build/protected/IceVisuals-Free-1.1.2.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.1.2" --notes "Minecraft 1.21.11 / Fabric / Java 21. Рисованная графика меню Right Shift, обложка и предпросмотр Music HUD." --latest
           fi

@@ -27,9 +27,9 @@ final class IceUi {
         FrostShape.round(c,x+1,y+1,w-2,h-2,5,HUD);
     }
     static boolean hit(int mx,int my,int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
-    static void label(DrawContext c,TextRenderer f,String text,int x,int y,int w,int color){if(w>0)c.drawText(f,f.trimToWidth(text,w),x,y,color,false);}
+    static void label(DrawContext c,TextRenderer f,String text,int x,int y,int w,int color){if(w>0)MenuInk.draw(c,f,f.trimToWidth(text,w),x,y,color,false);}
     static void center(DrawContext c,TextRenderer f,String text,int x,int y,int w,int h,int color){
-        String t=f.trimToWidth(text,Math.max(1,w-8));c.drawText(f,t,x+(w-f.getWidth(t))/2,y+(h-f.fontHeight)/2,color,false);
+        String t=f.trimToWidth(text,Math.max(1,w-8));MenuInk.draw(c,f,t,x+(w-f.getWidth(t))/2,y+(h-f.fontHeight)/2,color,false);
     }
     static boolean button(DrawContext c,TextRenderer f,String text,int x,int y,int w,int h,int mx,int my,boolean click,boolean selected){
         boolean hover=hit(mx,my,x,y,w,h);
@@ -39,8 +39,7 @@ final class IceUi {
     }
     static void switcher(DrawContext c,int x,int y,float value){
         value=Math.max(0,Math.min(1,value));
-        FrostShape.round(c,x,y,25,13,6,value>.5f?accent():0xFF374453);
-        FrostShape.round(c,x+2+(int)(value*12f),y+2,9,9,4,value>.5f?PANEL:0xFFB5C4D0);
+        MenuInk.toggle(c,x,y,value,value>.5f?accent():0xFF374453,value>.5f?PANEL:0xFFB5C4D0);
     }
     static void bar(DrawContext c,int x,int y,int w,float fraction,int color){
         if(w<=0)return;fraction=Float.isFinite(fraction)?Math.max(0,Math.min(1,fraction)):0;
