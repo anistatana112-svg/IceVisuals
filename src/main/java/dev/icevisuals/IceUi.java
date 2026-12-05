@@ -16,7 +16,7 @@ final class IceUi {
         }
         return 0xFF82D9F2;
     }
-    static void backdrop(DrawContext c,int w,int h){c.fill(0,0,w,h,0xC208101B);FrostShape.round(c,w/2-Math.min(w/2,360),h/2-Math.min(h/2,220),Math.min(w,720),Math.min(h,440),30,0x1218BCE8);}
+    static void backdrop(DrawContext c,int w,int h){c.fill(0,0,w,h,0xC208101B);}
     static void panel(DrawContext c,int x,int y,int w,int h){
         FrostShape.round(c,x-2,y+2,w+4,h+3,12,0x36000000);
         FrostShape.round(c,x,y,w,h,10,LINE);
