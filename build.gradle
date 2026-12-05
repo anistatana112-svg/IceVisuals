@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 group = 'dev.icevisuals'
-version = '1.1.0'
+version = '1.1.1'
 base { archivesName = 'IceVisuals-Free' }
 
 repositories { mavenCentral() }
@@ -113,25 +113,30 @@ tasks.named('processResources') {
      }
  }
 
- // Generate one antialiased white mask atlas at build time; all GUI/HUD colors tint the same texture.
- tasks.named('processResources') {
-     doLast {
-         int cell=36, count=16
-         def atlas=new java.awt.image.BufferedImage(cell,cell*count,java.awt.image.BufferedImage.TYPE_INT_ARGB)
-         for(int r=1;r<=count;r++){
-             int size=2*r+1, oy=(r-1)*cell+1
-             for(int y=0;y<size;y++)for(int x=0;x<size;x++){
-                 int coverage=0
-                 for(int sy=0;sy<4;sy++)for(int sx=0;sx<4;sx++){
-                     double px=x+(sx+.5d)/4d, py=y+(sy+.5d)/4d
-                     double cx=Math.max(r,Math.min(size-r,px)),cy=Math.max(r,Math.min(size-r,py))
-                     if((px-cx)*(px-cx)+(py-cy)*(py-cy)<=r*r)coverage++
-                 }
-                 atlas.setRGB(x+1,oy+y,(((int)Math.round(coverage*255d/16d))<<24)|0xFFFFFF)
-             }
-         }
-         def output=new File(destinationDir,'assets/icevisuals/textures/gui/rounded_masks.png')
-         output.parentFile.mkdirs()
-         javax.imageio.ImageIO.write(atlas,'png',output)
-     }
- }
+// Supersampled mask atlas: 4 texture pixels per logical GUI unit, with guard bands.
+// Minecraft retains native GUI/HUD input and composition; the atlas is generated once at build time.
+tasks.named('processResources') {
+    doLast {
+        final int cell=200, maxRadius=24, ss=4
+        def atlas=new java.awt.image.BufferedImage(cell,cell*maxRadius,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        for(int r=1;r<=maxRadius;r++) {
+            int m=8*r+1, ox=2, oy=(r-1)*cell+2
+            for(int y=0;y<m;y++) for(int x=0;x<m;x++) {
+                int coverage=0
+                for(int sy=0;sy<4;sy++) for(int sx=0;sx<4;sx++) {
+                    double px=(x+(sx+.5d)/4d)/ss
+                    double py=(y+(sy+.5d)/4d)/ss
+                    double side=2*r
+                    double cx=Math.max(r,Math.min(side-r,px))
+                    double cy=Math.max(r,Math.min(side-r,py))
+                    if((px-cx)*(px-cx)+(py-cy)*(py-cy)<=r*r) coverage++
+                }
+                int alpha=(int)Math.round(coverage*255d/16d)
+                atlas.setRGB(ox+x,oy+y,(alpha<<24)|0xFFFFFF)
+            }
+        }
+        def output=new File(destinationDir,'assets/icevisuals/textures/gui/rounded_masks.png')
+        output.parentFile.mkdirs()
+        javax.imageio.ImageIO.write(atlas,'png',output)
+    }
+}
