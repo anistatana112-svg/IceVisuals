@@ -4,23 +4,23 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 final class ModuleScreen extends Screen {
- private final Screen parent;private int offset,selected=-1;private boolean left,right,scrollDrag,showUpdate;private int updateOffset;private boolean binding;private int category;private final float[] switches=new float[36];private long lastFrame;private float frameStep;private final java.util.Set<Integer> held=new java.util.HashSet<>();
- private static final String[] DESC={"Часы, FPS и пинг","Прочность своей брони","Экипировка и здоровье цели","Активные перезарядки","Информация о музыке","Снежинки на экране","Локальная замена ника","Градиент на экране","Расстояние до попадания стрелы","Дополнительный прицел","Экранные сезонные эффекты","Изменение здоровья цели","Частицы при уроне","Индикация возможного крита","Осенние частицы","Метка блока у прицела","Метки цели у прицела","Подтверждение выхода","Эффект смерти наблюдаемой цели","Эффект тотема","Профиль дальности прорисовки","Показ расхода памяти","Здоровье цели","Скорость падения с булавой","Уменьшение второй руки","Скрытие огня на экране","Статус Discord","Проверка обновлений","Плавное движение рук","Кольца при прыжке","Список назначенных клавиш","Добровольная синхронизация косметики и онлайна","Максимальная яркость ночью и в пещерах","Адаптивная дальность чанков по FPS","Локальный анализ CPU, памяти и FPS","Список и редактирование всех назначенных клавиш"};
- static final String[] N={"Watermark","Armor HUD","Target HUD","Cooldown HUD","Music HUD","Снежинки","FakeName","Custom Sky","Trajectories","Crosshair Editor","Custom Weather","Damage Numbers","Hit Particles","Critical Effect","Autumn Mode","Block Overlay","Hitbox Helpers","PvP-сейв","Kill Effect","Totem Effect","Optimization","Memory Manager","Damager Helper","Mace Helper","Small Offhand","No Fire","Discord RPC","Уведомления","Hand Animations","Trails / Echo","Keybinds HUD","IceVisuals Community","Full Gamma","Chunk Optimizer","Автоанализ ПК","Keybind Manager"};
+ private final Screen parent;private int offset,selected=-1;private boolean left,right,scrollDrag,showUpdate;private int updateOffset;private boolean binding,blurDragging;private int category;private final float[] switches=new float[37];private long lastFrame;private float frameStep;private final java.util.Set<Integer> held=new java.util.HashSet<>();
+ private static final String[] DESC={"Часы, FPS и пинг","Прочность своей брони","Экипировка и здоровье цели","Активные перезарядки","Информация о музыке","Снежинки на экране","Локальная замена ника","Градиент на экране","Расстояние до попадания стрелы","Дополнительный прицел","Экранные сезонные эффекты","Изменение здоровья цели","Частицы при уроне","Индикация возможного крита","Осенние частицы","Метка блока у прицела","Метки цели у прицела","Подтверждение выхода","Эффект смерти наблюдаемой цели","Эффект тотема","Профиль дальности прорисовки","Показ расхода памяти","Здоровье цели","Скорость падения с булавой","Уменьшение второй руки","Скрытие огня на экране","Статус Discord","Проверка обновлений","Плавное движение рук","Кольца при прыжке","Список назначенных клавиш","Добровольная синхронизация косметики и онлайна","Максимальная яркость ночью и в пещерах","Адаптивная дальность чанков по FPS","Локальный анализ CPU, памяти и FPS","Список и редактирование всех назначенных клавиш","Плавное смешивание кадров при движении"};
+ static final String[] N={"Watermark","Armor HUD","Target HUD","Cooldown HUD","Music HUD","Снежинки","FakeName","Custom Sky","Trajectories","Crosshair Editor","Custom Weather","Damage Numbers","Hit Particles","Critical Effect","Autumn Mode","Block Overlay","Hitbox Helpers","PvP-сейв","Kill Effect","Totem Effect","Optimization","Memory Manager","Damager Helper","Mace Helper","Small Offhand","No Fire","Discord RPC","Уведомления","Hand Animations","Trails / Echo","Keybinds HUD","IceVisuals Community","Full Gamma","Chunk Optimizer","Автоанализ ПК","Keybind Manager","Motion Blur"};
  @Override protected void init(){super.init();left=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),GLFW.GLFW_MOUSE_BUTTON_LEFT)==GLFW.GLFW_PRESS;right=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),GLFW.GLFW_MOUSE_BUTTON_RIGHT)==GLFW.GLFW_PRESS;scrollDrag=false;}
  ModuleScreen(Screen p){this(p,0);} ModuleScreen(Screen p,int ignored){super(Text.literal("IceVisuals"));parent=p;showUpdate=ignored==1;}
- static boolean on(int i){var s=IceVisualsClient.settings;return switch(i){case 0->s.watermark;case 1->s.armor;case 2->s.target;case 3->s.cooldown;case 4->s.music;case 5->s.snow;case 6->s.fakeName;case 7->s.customSky;case 8->s.trajectories;case 9->s.crosshairEditor;case 10->s.weather;case 11->s.damageNumbers;case 12->s.hitParticles;case 13->s.criticalEffect;case 14->s.autumn;case 15->s.blockOverlay;case 16->s.hitboxHelpers;case 17->s.pvpSave;case 18->s.killEffect;case 19->s.totemEffect;case 20->s.optimization;case 21->s.memoryManager;case 22->s.damagerHelper;case 23->s.maceHelper;case 24->s.smallOffhand;case 25->s.noFire;case 26->s.discordRpc;case 27->s.updateNotifications;case 28->s.handAnimations;case 29->s.trails;case 30->s.keybindHud;case 31->s.communityEnabled;case 32->s.fullGamma;case 33->s.chunkOptimizer;case 34->s.autoAnalysis;case 35->false;default->false;};}
- static void toggle(int i){if(!IceVisualsClient.modulesEnabled())return;var s=IceVisualsClient.settings;switch(i){case 0->{s.watermark=!s.watermark;}case 1->{s.armor=!s.armor;}case 2->{s.target=!s.target;}case 3->{s.cooldown=!s.cooldown;}case 4->{s.music=!s.music;}case 5->{s.snow=!s.snow;}case 6->{s.fakeName=!s.fakeName;}case 7->{s.customSky=!s.customSky;}case 8->{s.trajectories=!s.trajectories;}case 9->{s.crosshairEditor=!s.crosshairEditor;}case 10->{s.weather=!s.weather;}case 11->{s.damageNumbers=!s.damageNumbers;}case 12->{s.hitParticles=!s.hitParticles;}case 13->{s.criticalEffect=!s.criticalEffect;}case 14->{s.autumn=!s.autumn;}case 15->{s.blockOverlay=!s.blockOverlay;}case 16->{s.hitboxHelpers=!s.hitboxHelpers;}case 17->{s.pvpSave=!s.pvpSave;}case 18->{s.killEffect=!s.killEffect;}case 19->{s.totemEffect=!s.totemEffect;}case 20->{s.optimization=!s.optimization;OptimizationProfile.apply(net.minecraft.client.MinecraftClient.getInstance(),s);}case 21->{s.memoryManager=!s.memoryManager;}case 22->{s.damagerHelper=!s.damagerHelper;}case 23->{s.maceHelper=!s.maceHelper;}case 24->{s.smallOffhand=!s.smallOffhand;}case 25->{s.noFire=!s.noFire;}case 26->{s.discordRpc=!s.discordRpc;}case 27->{s.updateNotifications=!s.updateNotifications;}case 28->{s.handAnimations=!s.handAnimations;}case 29->{s.trails=!s.trails;}case 30->{s.keybindHud=!s.keybindHud;}case 31->{s.communityEnabled=!s.communityEnabled;}case 32->{s.fullGamma=!s.fullGamma;}case 33->{s.chunkOptimizer=!s.chunkOptimizer;}case 34->{s.autoAnalysis=!s.autoAnalysis;}}s.save();}
+ static boolean on(int i){var s=IceVisualsClient.settings;return switch(i){case 0->s.watermark;case 1->s.armor;case 2->s.target;case 3->s.cooldown;case 4->s.music;case 5->s.snow;case 6->s.fakeName;case 7->s.customSky;case 8->s.trajectories;case 9->s.crosshairEditor;case 10->s.weather;case 11->s.damageNumbers;case 12->s.hitParticles;case 13->s.criticalEffect;case 14->s.autumn;case 15->s.blockOverlay;case 16->s.hitboxHelpers;case 17->s.pvpSave;case 18->s.killEffect;case 19->s.totemEffect;case 20->s.optimization;case 21->s.memoryManager;case 22->s.damagerHelper;case 23->s.maceHelper;case 24->s.smallOffhand;case 25->s.noFire;case 26->s.discordRpc;case 27->s.updateNotifications;case 28->s.handAnimations;case 29->s.trails;case 30->s.keybindHud;case 31->s.communityEnabled;case 32->s.fullGamma;case 33->s.chunkOptimizer;case 34->s.autoAnalysis;case 35->false;case 36->s.motionBlur;default->false;};}
+ static void toggle(int i){if(!IceVisualsClient.modulesEnabled())return;var s=IceVisualsClient.settings;switch(i){case 0->{s.watermark=!s.watermark;}case 1->{s.armor=!s.armor;}case 2->{s.target=!s.target;}case 3->{s.cooldown=!s.cooldown;}case 4->{s.music=!s.music;}case 5->{s.snow=!s.snow;}case 6->{s.fakeName=!s.fakeName;}case 7->{s.customSky=!s.customSky;}case 8->{s.trajectories=!s.trajectories;}case 9->{s.crosshairEditor=!s.crosshairEditor;}case 10->{s.weather=!s.weather;}case 11->{s.damageNumbers=!s.damageNumbers;}case 12->{s.hitParticles=!s.hitParticles;}case 13->{s.criticalEffect=!s.criticalEffect;}case 14->{s.autumn=!s.autumn;}case 15->{s.blockOverlay=!s.blockOverlay;}case 16->{s.hitboxHelpers=!s.hitboxHelpers;}case 17->{s.pvpSave=!s.pvpSave;}case 18->{s.killEffect=!s.killEffect;}case 19->{s.totemEffect=!s.totemEffect;}case 20->{s.optimization=!s.optimization;OptimizationProfile.apply(net.minecraft.client.MinecraftClient.getInstance(),s);}case 21->{s.memoryManager=!s.memoryManager;}case 22->{s.damagerHelper=!s.damagerHelper;}case 23->{s.maceHelper=!s.maceHelper;}case 24->{s.smallOffhand=!s.smallOffhand;}case 25->{s.noFire=!s.noFire;}case 26->{s.discordRpc=!s.discordRpc;}case 27->{s.updateNotifications=!s.updateNotifications;}case 28->{s.handAnimations=!s.handAnimations;}case 29->{s.trails=!s.trails;}case 30->{s.keybindHud=!s.keybindHud;}case 31->{s.communityEnabled=!s.communityEnabled;}case 32->{s.fullGamma=!s.fullGamma;}case 33->{s.chunkOptimizer=!s.chunkOptimizer;}case 34->{s.autoAnalysis=!s.autoAnalysis;}case 36->{s.motionBlur=!s.motionBlur;}}s.save();}
  private boolean hit(int mx,int my,int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
- private static final String[] GROUPS={"Все","HUD","Визуалы","Эффекты","Помощники","Система"};
- private static final int[][] GROUP_IDS={{},{0,1,2,3,4,30},{5,6,7,9,10,14,24,25,28,32},{11,12,13,18,19,29},{8,15,16,17,22,23},{20,21,26,27,31,33,34,35}};
+ private static final String[] GROUPS={"Модули","HUD","Визуалы","Эффекты","Помощники","Система"};
+ private static final int[][] GROUP_IDS={{},{0,1,2,3,4,30},{5,6,7,9,10,14,24,25,28,32},{11,12,13,18,19,29,36},{8,15,16,17,22,23},{20,21,26,27,31,33,34,35}};
  private static final int[] ALL_IDS=java.util.stream.IntStream.range(0,N.length).toArray();
  private int[] ids(){return category==0?ALL_IDS:GROUP_IDS[category];}
  private boolean btn(DrawContext c,String t,int x,int y,int w,int mx,int my,boolean click){return IceUi.button(c,textRenderer,t,x,y,w,20,mx,my,click,false);}
- private int panelW(){return Math.min(590,width-16);}
- private int panelH(){return Math.min(350,height-16);}
- private int cols(){return panelW()>=475?3:2;}
- private int rows(){return Math.max(1,(panelH()-120)/34);}
+ private int panelW(){return Math.min(468,width-12);}
+ private int panelH(){return Math.min(280,height-12);}
+ private int cols(){return panelW()>=380?2:1;}
+ private int rows(){return Math.max(1,(panelH()-65)/34);}
  @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
   if(showUpdate){updateOffset=Math.max(0,updateOffset-(int)Math.signum(vertical));return true;}
   if(selected<0)offset=Math.max(0,Math.min(Math.max(0,(ids().length+cols()-1)/cols()-rows()),offset-(int)Math.signum(vertical)));
@@ -33,22 +33,51 @@ final class ModuleScreen extends Screen {
   boolean click=l&&!left&&!r,rc=r&&!right;left=l;right=r;
   int w=panelW(),h=panelH(),x=(width-w)/2,y=(height-h)/2;
   IceUi.backdrop(c,width,height);IceUi.panel(c,x,y,w,h);
-  c.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,IceVisualsClient.LOGO,x+12,y+9,0f,0f,24,24,48,48,48,48);
-  MenuInk.title(c,x+44,y+6,IceUi.TEXT);
-  IceUi.label(c,textRenderer,"NEON ICE  /  "+IceVisualsClient.updates.currentVersion(),x+44,y+23,Math.max(50,w-200),IceUi.MUTED);
-  int closeX=x+w-32;
-  if(btn(c,"×",closeX,y+10,22,mx,my,click)){close();return;}
-  ProfilePreview.draw(c,client,closeX-27,y+10,20);
-  String plan=PlusAccess.active()?"PLUS":"FREE";int pw=textRenderer.getWidth(plan)+14;
-  FrostShape.round(c,closeX-35-pw,y+12,pw,16,5,IceUi.SURFACE);IceUi.center(c,textRenderer,plan,closeX-35-pw,y+12,pw,16,IceUi.accent());
-  c.fill(x+12,y+40,x+w-12,y+41,IceUi.LINE);
-  String[] nav={"Модули","HUD","Конфиги","Косметика","Аккаунт","Обновления"};
-  int nw=(w-24)/nav.length;
-  for(int i=0;i<nav.length;i++)if(IceUi.button(c,textRenderer,nav[i],x+12+i*nw,y+46,nw-4,20,mx,my,click,i==0&&!showUpdate||i==5&&showUpdate)){
-   switch(i){case 0->{showUpdate=false;selected=-1;}case 1->{client.setScreen(new LayoutScreen(this));return;}case 2->{client.setScreen(new ConfigScreen(this));return;}case 3->{client.setScreen(PlusAccess.active()?new CosmeticsScreen(this):new PlusScreen(this));return;}case 4->{client.setScreen(new PlusScreen(this));return;}case 5->{showUpdate=true;selected=-1;updateOffset=0;}}
+  int side=Math.min(110,Math.max(76,w/4));
+  FrostShape.round(c,x+5,y+5,side-4,h-10,8,IceUi.SURFACE);
+  c.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,IceVisualsClient.LOGO,x+10,y+10,0f,0f,17,17,48,48,48,48);
+  IceUi.label(c,textRenderer,"IceVisuals",x+31,y+12,side-35,IceUi.TEXT);
+  int navHeight=Math.max(9,Math.min(18,(h-68)/10));
+  for(int i=0;i<GROUPS.length;i++){
+   if(IceUi.button(c,textRenderer,GROUPS[i],x+9,y+34+i*navHeight,side-12,navHeight-2,mx,my,click,!showUpdate&&category==i)){
+    category=i;offset=0;selected=-1;showUpdate=false;
+   }
   }
- if(showUpdate){var u=IceVisualsClient.updates;var release=u.release();String status=switch(u.state()){case CURRENT->"Установлена актуальная версия";case NEW_VERSION->"Вышло обновление!";case CHECKING->"Проверка…";case ERROR->u.errorMessage();case NO_RELEASES->"Нет опубликованных релизов";default->"Нажмите Проверить";};MenuInk.draw(c,textRenderer,status,x+12,y+76,IceUi.accent(),false);if(release!=null){MenuInk.draw(c,textRenderer,"Версия: "+release.version(),x+12,y+90,IceUi.TEXT,false);String clean=release.changes().replace("\r","").replace("**","").replace("##","").replace("#","").replace("`","");var lines=new java.util.ArrayList<String>();for(String line:clean.split("\n",-1)){while(textRenderer.getWidth(line)>w-30){String part=textRenderer.trimToWidth(line,w-30);if(part.isEmpty())break;lines.add(part);line=line.substring(part.length());}lines.add(line);}int count=Math.max(1,(h-139)/12);updateOffset=Math.min(updateOffset,Math.max(0,lines.size()-count));for(int i=0;i<count&&i+updateOffset<lines.size();i++)MenuInk.draw(c,textRenderer,lines.get(i+updateOffset),x+12,y+105+i*12,IceUi.TEXT,false);}if(btn(c,"Проверить",x+12,y+h-26,85,mx,my,click))u.check();if(btn(c,"GitHub Releases",x+103,y+h-26,110,mx,my,click))net.minecraft.util.Util.getOperatingSystem().open(java.net.URI.create(UpdateChecker.RELEASES_URL));if(btn(c,"Модули",x+219,y+h-26,75,mx,my,click))showUpdate=false;return;}
+  String[] extra={"Редактор HUD","Конфиги","Косметика","Обновления"};
+  for(int i=0;i<extra.length;i++){
+   if(IceUi.button(c,textRenderer,extra[i],x+9,y+34+(i+6)*navHeight,side-12,navHeight-2,mx,my,click,i==3&&showUpdate)){
+    switch(i){
+     case 0->{client.setScreen(new LayoutScreen(this));return;}
+     case 1->{client.setScreen(new ConfigScreen(this));return;}
+     case 2->{client.setScreen(PlusAccess.active()?new CosmeticsScreen(this):new PlusScreen(this));return;}
+     case 3->{showUpdate=true;selected=-1;updateOffset=0;}
+    }
+   }
+  }
+  int py=y+h-31;
+  FrostShape.round(c,x+8,py,side-10,24,5,IceUi.PANEL);
+  ProfilePreview.draw(c,client,x+11,py+3,18);
+  IceUi.label(c,textRenderer,ProfilePreview.name(client),x+33,py+3,side-37,IceUi.TEXT);
+  IceUi.label(c,textRenderer,PlusAccess.active()?"PLUS":"FREE",x+33,py+13,side-37,IceUi.accent());
+  if(click&&hit(mx,my,x+8,py,side-10,24)){client.setScreen(new PlusScreen(this));return;}
+  int closeX=x+w-29;
+  if(btn(c,"×",closeX,y+8,20,mx,my,click)){close();return;}
+  IceUi.label(c,textRenderer,showUpdate?"Обновления":GROUPS[category],x+side+9,y+12,w-side-43,IceUi.TEXT);
+  c.fill(x+side+7,y+30,x+w-9,y+31,IceUi.LINE);
+  x+=side;w-=side;
+  // Keep the existing settings coordinates relative to the more compact header.
+  y-=34;h+=34;
+ if(showUpdate){var u=IceVisualsClient.updates;var release=u.release();String status=switch(u.state()){case CURRENT->"Установлена актуальная версия";case NEW_VERSION->"Вышло обновление!";case CHECKING->"Проверка…";case ERROR->u.errorMessage();case NO_RELEASES->"Нет опубликованных релизов";default->"Нажмите Проверить";};MenuInk.draw(c,textRenderer,status,x+12,y+76,IceUi.accent(),false);if(release!=null){MenuInk.draw(c,textRenderer,"Версия: "+release.version(),x+12,y+90,IceUi.TEXT,false);String clean=release.changes().replace("\r","").replace("**","").replace("##","").replace("#","").replace("`","");var lines=new java.util.ArrayList<String>();for(String line:clean.split("\n",-1)){while(textRenderer.getWidth(line)>w-30){String part=textRenderer.trimToWidth(line,w-30);if(part.isEmpty())break;lines.add(part);line=line.substring(part.length());}lines.add(line);}int count=Math.max(1,(h-139)/12);updateOffset=Math.min(updateOffset,Math.max(0,lines.size()-count));for(int i=0;i<count&&i+updateOffset<lines.size();i++)MenuInk.draw(c,textRenderer,lines.get(i+updateOffset),x+12,y+105+i*12,IceUi.TEXT,false);}if(btn(c,"Проверить",x+12,y+h-26,85,mx,my,click))u.check();if(btn(c,"GitHub Releases",x+103,y+h-26,110,mx,my,click))net.minecraft.util.Util.getOperatingSystem().open(java.net.URI.create(UpdateChecker.RELEASES_URL));return;}
  var s=IceVisualsClient.settings;if(selected>=0){if(binding){for(int k=32;k<=GLFW.GLFW_KEY_LAST;k++){if(k==GLFW.GLFW_KEY_RIGHT_SHIFT)continue;boolean down=GLFW.glfwGetKey(client.getWindow().getHandle(),k)==GLFW.GLFW_PRESS;if(down&&!held.contains(k)){if(k==GLFW.GLFW_KEY_ESCAPE||k==GLFW.GLFW_KEY_BACKSPACE)s.binds.remove(N[selected]);else{final int key=k;s.binds.entrySet().removeIf(e->e.getValue()==key);s.binds.put(N[selected],k);}s.save();binding=false;break;}if(down)held.add(k);else held.remove(k);}}MenuInk.draw(c,textRenderer,N[selected],x+12,y+75,IceUi.accent(),false);if(btn(c,on(selected)?"Выключить":"Включить",x+12,y+90,105,mx,my,click))toggle(selected);
+ if(selected==36){
+  int sx=x+12,sy=y+132,sw=Math.min(180,w-32);
+  if(click&&hit(mx,my,sx,sy-6,sw,18))blurDragging=true;
+  if(blurDragging&&l)s.motionBlurStrength=Math.max(0,Math.min(100,Math.round((mx-sx)*100f/Math.max(1,sw))));
+  if(blurDragging&&!l){blurDragging=false;s.save();}
+  IceUi.label(c,textRenderer,"Интенсивность: "+s.motionBlurStrength+"%",sx,sy-15,sw,IceUi.TEXT);
+  IceUi.bar(c,sx,sy,sw,s.motionBlurStrength/100f,IceUi.accent());
+  FrostShape.round(c,sx+Math.round((sw-8)*s.motionBlurStrength/100f),sy-2,8,8,4,IceUi.TEXT);
+ }
  if(selected==35){client.setScreen(new BindManagerScreen(this));selected=-1;return;}
  if(selected==34){MenuInk.draw(c,textRenderer,PcAnalysis.summary(client),x+12,y+120,IceUi.TEXT,false);MenuInk.draw(c,textRenderer,PcAnalysis.recommendation(client),x+12,y+134,IceUi.accent(),false);}
  if(selected==33&&btn(c,"Цель FPS: "+s.targetFps,x+12,y+116,150,mx,my,click)){s.targetFps=s.targetFps>=120?30:s.targetFps+30;s.save();}
@@ -61,10 +90,8 @@ final class ModuleScreen extends Screen {
  if(selected==20){for(int i=0;i<3;i++){int n=6+i*4;if(btn(c,n+" чанков",x+12+i*85,y+116,80,mx,my,click)){s.optimizationDistance=n;s.save();if(s.optimization)OptimizationProfile.apply(client,s);}}}
  if(selected==9){if(btn(c,"Размер: "+s.crosshairSize,x+12,y+116,120,mx,my,click)){s.crosshairSize=s.crosshairSize%12+1;s.save();}if(btn(c,"Зазор: "+s.crosshairGap,x+12,y+140,120,mx,my,click)){s.crosshairGap=(s.crosshairGap+1)%10;s.save();}}
  if(selected==4){if(btn(c,"Обложки iTunes: "+(s.catalogArtwork?"вкл":"выкл"),x+122,y+90,145,mx,my,click)){s.catalogArtwork=!s.catalogArtwork;s.save();}MediaStatus.poll(); if(h>=245){CoverArt.draw(c,client,x+12,y+143); IceUi.label(c,textRenderer,MediaStatus.title,x+56,y+149,w-70,IceUi.TEXT); IceUi.label(c,textRenderer,MediaStatus.artist,x+56,y+164,w-70,IceUi.MUTED);}for(int i=0;i<3;i++){int k=i;if(btn(c,new String[]{"Назад","Пауза","Далее"}[i],x+12+i*75,y+116,70,mx,my,click))NewVisuals.media(new int[]{177,179,176}[k]);}}
- if(btn(c,binding?"Нажмите клавишу":"Клавиша: "+KeybindHud.name(s.binds.get(N[selected])),x+12,y+h-50,180,mx,my,click)){binding=true;held.clear();for(int k=32;k<=GLFW.GLFW_KEY_LAST;k++)if(GLFW.glfwGetKey(client.getWindow().getHandle(),k)==GLFW.GLFW_PRESS)held.add(k);}if(btn(c,"Сброс",x+198,y+h-50,65,mx,my,click)){s.binds.remove(N[selected]);s.save();binding=false;}if(btn(c,"К модулям",x+12,y+h-25,100,mx,my,click))selected=-1;return;}
- int gw=(w-24)/GROUPS.length;
- for(int i=0;i<GROUPS.length;i++)if(IceUi.button(c,textRenderer,GROUPS[i],x+12+i*gw,y+72,gw-4,19,mx,my,click,category==i)){category=i;offset=0;}
- int[] list=ids();int cols=cols(),rows=rows(),total=(list.length+cols-1)/cols,max=Math.max(0,total-rows),top=y+98,track=rows*34;
+ if(btn(c,binding?"Нажмите клавишу":"Клавиша: "+KeybindHud.name(s.binds.get(N[selected])),x+12,y+h-50,Math.min(180,w-85),mx,my,click)){binding=true;held.clear();for(int k=32;k<=GLFW.GLFW_KEY_LAST;k++)if(GLFW.glfwGetKey(client.getWindow().getHandle(),k)==GLFW.GLFW_PRESS)held.add(k);}if(btn(c,"Сброс",x+Math.min(198,w-73),y+h-50,65,mx,my,click)){s.binds.remove(N[selected]);s.save();binding=false;}if(btn(c,"К модулям",x+12,y+h-25,100,mx,my,click))selected=-1;return;}
+ int[] list=ids();int cols=cols(),rows=rows(),total=(list.length+cols-1)/cols,max=Math.max(0,total-rows),top=y+72,track=rows*34;
  int thumb=Math.max(12,track*rows/Math.max(rows,total));
  offset=Math.min(offset,max);
  if(click&&hit(mx,my,x+w-15,top,10,track))scrollDrag=true;
@@ -93,5 +120,5 @@ final class ModuleScreen extends Screen {
  IceUi.label(c,textRenderer,hint,x+12,y+h-15,w-36-textRenderer.getWidth(counts),IceUi.MUTED);
  MenuInk.draw(c,textRenderer,counts,x+w-12-textRenderer.getWidth(counts),y+h-15,IceUi.accent(),false);
  }
- @Override public void close(){client.setScreen(parent);}
+ @Override public void close(){if(blurDragging){IceVisualsClient.settings.save();blurDragging=false;}client.setScreen(parent);}
 }

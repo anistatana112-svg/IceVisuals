@@ -13,6 +13,7 @@ public final class IceSettings {
     public boolean watermark = true;
  public boolean communityEnabled=false;
  public boolean fullGamma=false;
+ public boolean motionBlur=false; public int motionBlurStrength=45;
  public boolean autoAnalysis=false,chunkOptimizer=false; public int targetFps=60;
  public boolean keybindHud=true; public java.util.Map<String,Integer> binds=new java.util.HashMap<>();
  public boolean handAnimations=false,trails=false; public int handStyle=0,trailDensity=2;
@@ -34,7 +35,7 @@ public final class IceSettings {
     public String nickname="IcePlayer";
     public boolean updateNotifications = true;
 
-    static IceSettings normalize(IceSettings saved) { if(saved.binds==null)saved.binds=new java.util.HashMap<>(); if(saved.positions==null)saved.positions=new java.util.HashMap<>(); if(saved.scales==null)saved.scales=new java.util.HashMap<>(); saved.binds.entrySet().removeIf(e->e.getKey()==null||e.getValue()==null||e.getValue()<32||e.getValue()>348); saved.handStyle=Math.floorMod(saved.handStyle,3); saved.trailDensity=Math.max(1,Math.min(4,saved.trailDensity)); saved.particleLife=Math.max(50,Math.min(3000,saved.particleLife)); saved.particleSize=Math.max(1,Math.min(12,saved.particleSize)); saved.offhandScale=Float.isFinite(saved.offhandScale)?Math.max(.2f,Math.min(1f,saved.offhandScale)):.55f; if(saved.nickname==null)saved.nickname="IcePlayer"; return saved; }
+    static IceSettings normalize(IceSettings saved) { if(saved.binds==null)saved.binds=new java.util.HashMap<>(); if(saved.positions==null)saved.positions=new java.util.HashMap<>(); if(saved.scales==null)saved.scales=new java.util.HashMap<>(); saved.binds.entrySet().removeIf(e->e.getKey()==null||e.getValue()==null||e.getValue()<32||e.getValue()>348); saved.handStyle=Math.floorMod(saved.handStyle,3); saved.trailDensity=Math.max(1,Math.min(4,saved.trailDensity)); saved.particleLife=Math.max(50,Math.min(3000,saved.particleLife)); saved.particleSize=Math.max(1,Math.min(12,saved.particleSize)); saved.offhandScale=Float.isFinite(saved.offhandScale)?Math.max(.2f,Math.min(1f,saved.offhandScale)):.55f; saved.motionBlurStrength=Math.max(0,Math.min(100,saved.motionBlurStrength)); if(saved.nickname==null)saved.nickname="IcePlayer"; return saved; }
     public static IceSettings load() {
         try {
             Files.createDirectories(FILE.getParent());

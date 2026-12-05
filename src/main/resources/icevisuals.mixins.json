@@ -10,7 +10,8 @@
     "TotemMixin",
     "FireOverlayMixin",
     "OffhandMixin",
-    "FullGammaMixin"
+    "FullGammaMixin",
+    "MotionBlurMixin"
   ],
   "injectors": {
     "defaultRequire": 0

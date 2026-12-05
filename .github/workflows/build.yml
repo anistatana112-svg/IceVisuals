@@ -28,7 +28,7 @@ jobs:
       - name: Verify protected release contents
         run: |
           set -euo pipefail
-          file=build/protected/IceVisuals-Free-1.1.4.jar
+          file=build/protected/IceVisuals-Free-1.1.5.jar
           jar tf "$file" > /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/IceVisualsClient.class' /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/mixin/TabMixin.class' /tmp/icevisuals-protected.txt
@@ -42,17 +42,20 @@ jobs:
           grep -Fx 'assets/icevisuals/media.ps1' /tmp/icevisuals-protected.txt
           grep -Fx 'assets/icevisuals/textures/gui/rounded_masks.png.mcmeta' /tmp/icevisuals-protected.txt
           grep -Fx 'assets/icevisuals/textures/gui/drawn_menu.png' /tmp/icevisuals-protected.txt
+          grep -Fx 'dev/icevisuals/mixin/MotionBlurMixin.class' /tmp/icevisuals-protected.txt
+          grep -Fx 'assets/icevisuals/shaders/motion_blur.vsh' /tmp/icevisuals-protected.txt
+          grep -Fx 'assets/icevisuals/shaders/motion_blur.fsh' /tmp/icevisuals-protected.txt
           sha256sum "$file"
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-Free-1.1.4-Fabric-1.21.11
-          path: build/protected/IceVisuals-Free-1.1.4.jar
+          name: IceVisuals-Free-1.1.5-Fabric-1.21.11
+          path: build/protected/IceVisuals-Free-1.1.5.jar
           if-no-files-found: error
-      - name: Publish protected Free v1.1.4
+      - name: Publish protected Free v1.1.5
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view free-v1.1.4 >/dev/null 2>&1; then
-            gh release create free-v1.1.4 build/protected/IceVisuals-Free-1.1.4.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.1.4" --notes "Minecraft 1.21.11 / Fabric / Java 21. ЛКМ переключает, ПКМ открывает настройки. Симметричные скругления, зеркальные модели крыльев, исправлено чтение обложек." --latest
+          if ! gh release view free-v1.1.5 >/dev/null 2>&1; then
+            gh release create free-v1.1.5 build/protected/IceVisuals-Free-1.1.5.jar --target "${GITHUB_SHA}" --title "IceVisuals Free v1.1.5" --notes "Minecraft 1.21.11 / Fabric / Java 21. ЛКМ переключает, ПКМ открывает настройки. Компактное меню, категории слева, профиль со скином и Free/Plus, Motion Blur с регулируемой интенсивностью." --latest
           fi

@@ -27,13 +27,13 @@ IceVisuals объединяет визуальные эффекты, настр�
 | --- | --- |
 | HUD | Watermark, Armor HUD, Target HUD, Cooldown HUD, Music HUD, Keybinds HUD |
 | Визуал | Custom Sky, Custom Weather, Snow, Autumn Mode, Full Gamma, Crosshair Editor |
-| Эффекты | Damage Numbers, Hit Particles, Critical Effect, Kill Effect, Totem Effect, Trails / Echo |
+| Эффекты | Damage Numbers, Hit Particles, Critical Effect, Kill Effect, Totem Effect, Trails / Echo, Motion Blur |
 | Интерфейс | HUD Editor, FakeName, Small Offhand, No Fire, Hand Animations |
 | Игровые помощники | Trajectories, Block Overlay, Hitbox Helpers, PvP-сейв, Damager Helper, Mace Helper |
 | Производительность | Optimization, Memory Manager, Chunk Optimizer, автоанализ ПК |
 | Интеграции | Discord RPC, IceVisuals Community, Keybind Manager, Configs, проверка обновлений |
 
-HUD можно перемещать и масштабировать. Для модулей доступны настройки и назначение клавиш. Профили позволяют сохранять выбранные параметры.
+Компактное меню с категориями слева показывает голову Minecraft-скина, ник и статус Free или Plus внизу. Motion Blur смешивает последовательные кадры мира; интенсивность регулируется от 0 до 100% в настройках модуля. HUD можно перемещать и масштабировать. Для модулей доступны настройки и назначение клавиш. Профили позволяют сохранять выбранные параметры.
 
 ## Free и Plus
 
