@@ -20,7 +20,7 @@ public final class IceVisualsScreen extends Screen {
  private void label(DrawContext c,String s,int x,int y,int color){MenuInk.draw(c,textRenderer,s,x,y,color,false);}
  private boolean button(DrawContext c,String s,int x,int y,int w,int mx,int my,boolean click){boolean hover=hit(mx,my,x,y,w,20);round(c,x,y,w,20,5,hover?IceUi.HOVER:IceUi.SURFACE);label(c,s,x+5,y+6,IceUi.TEXT);return hover&&click;}
  @Override public void render(DrawContext c,int mx,int my,float delta){
- boolean l=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),0)==GLFW.GLFW_PRESS,r=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),1)==GLFW.GLFW_PRESS;boolean click=l&&!leftDown,rc=r&&!rightDown;leftDown=l;rightDown=r;
+ boolean l=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),0)==GLFW.GLFW_PRESS,r=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),1)==GLFW.GLFW_PRESS;boolean click=l&&!leftDown&&!r,rc=r&&!rightDown;leftDown=l;rightDown=r;
  int w=Math.min(370,width-16),h=Math.min(224,height-12),x=(width-w)/2,y=(height-h)/2;int ink=IceUi.TEXT,blue=IceUi.accent();
  IceUi.backdrop(c,width,height);IceUi.panel(c,x,y,w,h);
  FrostShape.snow(c,x+17,y+14);MenuInk.title(c,x+29,y+6,blue);label(c,updates.currentVersion(),x+12,y+23,0xFF718899);
@@ -34,8 +34,8 @@ public final class IceVisualsScreen extends Screen {
  if(i<=2){String[] a={"Влево","Вправо","Вверх","Вниз","Меньше","Больше"};int bw=(w-30)/3;for(int j=0;j<6;j++)if(button(c,a[j],x+12+(j%3)*bw,y+130+(j/3)*22,bw-3,mx,my,click))NewVisuals.move(IceVisualsClient.settings,j);}
  if(i==8){String[] a={"Назад","Пауза","Далее"};int[] keys={177,179,176};for(int j=0;j<3;j++)if(button(c,a[j],x+12+j*80,y+135,76,mx,my,click))NewVisuals.media(keys[j]);}
  if(button(c,"Назад к модулям",x+12,y+h-25,130,mx,my,click))selected=-1;return;}
- int[] ids=tab==Tab.VISUALS?new int[]{0,1,2,3,8,9}:new int[]{4,5,6,7};int cw=(w-30)/2;String hint="ЛКМ — настройки • ПКМ — переключить";
- for(int j=0;j<ids.length;j++){int i=ids[j],xx=x+12+(j%2)*(cw+6),yy=y+65+(j/2)*29;boolean hover=hit(mx,my,xx,yy,cw,24);round(c,xx,yy,cw,24,5,hover?IceUi.HOVER:IceUi.SURFACE);label(c,N[i],xx+7,yy+8,ink);int sx=xx+cw-29;round(c,sx,yy+6,23,12,6,on(i)?IceUi.accent():0xFF687681);round(c,sx+(on(i)?12:1),yy+7,10,10,5,IceUi.PANEL);if(hover){hint=D[i];if(click)selected=i;if(rc)toggle(i);}}
+ int[] ids=tab==Tab.VISUALS?new int[]{0,1,2,3,8,9}:new int[]{4,5,6,7};int cw=(w-30)/2;String hint="ЛКМ — включить/выключить • ПКМ — настройки";
+ for(int j=0;j<ids.length;j++){int i=ids[j],xx=x+12+(j%2)*(cw+6),yy=y+65+(j/2)*29;boolean hover=hit(mx,my,xx,yy,cw,24);round(c,xx,yy,cw,24,5,hover?IceUi.HOVER:IceUi.SURFACE);label(c,N[i],xx+7,yy+8,ink);int sx=xx+cw-29;round(c,sx,yy+6,23,12,6,on(i)?IceUi.accent():0xFF687681);round(c,sx+(on(i)?12:1),yy+7,10,10,5,IceUi.PANEL);if(hover){hint=D[i];if(rc)selected=i;else if(click)toggle(i);}}
  if(button(c,"Редактор HUD",x+12,y+h-52,115,mx,my,click)){client.setScreen(new LayoutScreen(this));return;}
  int yy=y+h-29;for(OrderedText line:textRenderer.wrapLines(Text.literal(hint),w-24)){c.drawText(textRenderer,line,x+12,yy,0xFF536F83,false);yy+=10;}
  }

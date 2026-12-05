@@ -75,7 +75,7 @@ final class ModuleScreen extends Screen {
   int index=offset*cols+j;if(index>=list.length)break;
   int i=list[index],xx=x+12+j%cols*(cw+5),yy=top+j/cols*34;
   boolean over=hit(mx,my,xx,yy,cw,30),enabled=on(i);
-  if(over){hover=i;if(click||(rc&&i==35)){selected=i;binding=false;}else if(rc)toggle(i);}
+  if(over){hover=i;if(rc||(click&&i==35)){selected=i;binding=false;}else if(click)toggle(i);}
   switches[i]+=( (on(i)?1f:0f)-switches[i])*frameStep;
   FrostShape.round(c,xx,yy,cw,30,6,over?IceUi.HOVER:IceUi.SURFACE);
   if(enabled)FrostShape.round(c,xx+3,yy+7,2,16,1,IceUi.accent());
@@ -88,7 +88,7 @@ final class ModuleScreen extends Screen {
  if(max>0)FrostShape.round(c,x+w-10,top+offset*(track-thumb)/max,3,thumb,1,IceUi.accent());
  int count=0;for(int i:list)if(on(i))count++;
  c.fill(x+12,y+h-22,x+w-12,y+h-21,IceUi.LINE);
- String hint=hover>=0?DESC[hover]:"ЛКМ — настройки  •  ПКМ — переключить";
+ String hint=hover>=0?DESC[hover]:"ЛКМ — включить/выключить  •  ПКМ — настройки";
  String counts=count+" / "+list.length;
  IceUi.label(c,textRenderer,hint,x+12,y+h-15,w-36-textRenderer.getWidth(counts),IceUi.MUTED);
  MenuInk.draw(c,textRenderer,counts,x+w-12-textRenderer.getWidth(counts),y+h-15,IceUi.accent(),false);

@@ -18,7 +18,7 @@ final class CosmeticWorldRenderer {
  private static VertexConsumerProvider.Immediate buffers;
  static void init(){
  for(int i=0;i<3;i++){var mesh=new ArrayList<Face>();headMesh(mesh,new Matrix4f(),i);HEADS.add(List.copyOf(mesh));}
- for(int i=0;i<5;i++){var l=new ArrayList<Face>();var r=new ArrayList<Face>();styledWing(l,new Matrix4f(),-1,i);styledWing(r,new Matrix4f(),1,i);LEFT.add(List.copyOf(l));RIGHT.add(List.copyOf(r));}
+ for(int i=0;i<5;i++){var l=new ArrayList<Face>();var r=new ArrayList<Face>();styledWing(l,new Matrix4f(),-1,i);mirror(l,r);LEFT.add(List.copyOf(l));RIGHT.add(List.copyOf(r));}
 
  WorldRenderEvents.END_EXTRACTION.register(ctx->{
  var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;
@@ -27,7 +27,7 @@ final class CosmeticWorldRenderer {
  for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showCrown=p==m.player?PlusAccess.active()&&s.cosmeticCrown:remote!=null&&remote.crown(),showWings=p==m.player?PlusAccess.active()&&s.cosmeticWings:remote!=null&&remote.wings();if(!showCrown&&!showWings)continue;var pos=p.getLerpedPos(t);
  var root=new Matrix4f().translation((float)(pos.x-cam.x),(float)(pos.y-cam.y),(float)(pos.z-cam.z));
  if(showCrown){
-  var head=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.12f,0).rotateY((float)Math.toRadians(-p.getHeadYaw())).rotateX((float)Math.toRadians(p.getPitch(t)));
+  var head=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())+.02f,0).rotateY((float)Math.toRadians(-p.getHeadYaw())).rotateX((float)Math.toRadians(p.getPitch(t)));
   faces.add(new Instance(HEADS.get(p==m.player?Math.floorMod(s.headStyle,3):0),head));
  }
  if(showWings){
@@ -51,6 +51,18 @@ final class CosmeticWorldRenderer {
  }
  private static final RenderLayer SOLID=RenderLayer.of("icevisuals_crystal_mesh",RenderSetup.builder(net.minecraft.client.gl.RenderPipelines.DEBUG_QUADS).build());
  private static void quad(List<Face> out,Matrix4f m,int color,float[]... p){float[] a=new float[12];int j=0;for(float[] q:p){var v=m.transformPosition(new Vector3f(q[0],q[1],q[2]));a[j++]=v.x;a[j++]=v.y;a[j++]=v.z;}out.add(new Face(a,color));}
+ private static void mirror(List<Face> source,List<Face> target){
+  for(var face:source){
+   float[] points=new float[12];
+   for(int i=0;i<4;i++){
+    int j=(3-i)*3;
+    points[i*3]=-face.points[j];
+    points[i*3+1]=face.points[j+1];
+    points[i*3+2]=face.points[j+2];
+   }
+   target.add(new Face(points,face.color));
+  }
+ }
  private static float[] v(float x,float y,float z){return new float[]{x,y,z};}
  private static void crystal(List<Face> out,Matrix4f m,float x,float y,float z,float dx,float dy,float dz,float width,int light,int dark){
  var axis=new Vector3f(dx,dy,dz);if(axis.lengthSquared()<1e-8f)return;var ref=Math.abs(axis.y)/axis.length()>.95f?new Vector3f(1,0,0):new Vector3f(0,1,0);var u=new Vector3f(axis).cross(ref).normalize().mul(width);var w=new Vector3f(axis).cross(u).normalize().mul(width*.65f);
@@ -70,14 +82,19 @@ final class CosmeticWorldRenderer {
  }
  private record PreviewKey(int angle,boolean head,int style){}
  private record Span(int x,int y,int end,int color){}
- private static final int PREVIEW_SCALE=24,EXTENT=PREVIEW_SCALE*3+4,SIDE=EXTENT*2+1;
- // Fixed resolution and 24 angles bound the entire cache to 192 textures.
- private static final Map<PreviewKey,Identifier> PREVIEWS=new HashMap<>();
+ private static final int PREVIEW_SCALE=48,EXTENT=PREVIEW_SCALE*3+4,SIDE=EXTENT*2+1;
+ // Limit the higher-resolution preview cache to 32 textures.
+ private static final Map<PreviewKey,Identifier> PREVIEWS=new LinkedHashMap<>(32,.75f,true);
  static void preview(net.minecraft.client.gui.DrawContext c,int x,int y,float scale,float angle,boolean head,int style){
   int step=Math.floorMod(Math.round(angle*24/(float)(2*Math.PI)),24);
   var key=new PreviewKey(step,head,Math.floorMod(style,head?3:5));
   var id=PREVIEWS.get(key);
   if(id==null){
+   if(PREVIEWS.size()>=32){
+    var it=PREVIEWS.entrySet().iterator();
+    MinecraftClient.getInstance().getTextureManager().destroyTexture(it.next().getValue());
+    it.remove();
+   }
    var pixels=new net.minecraft.client.texture.NativeImage(SIDE,SIDE,true);
    for(var span:buildPreview(PREVIEW_SCALE,step*(float)(2*Math.PI/24),head,key.style)){
     int yy=span.y+EXTENT;if(yy<0||yy>=SIDE)continue;
@@ -96,14 +113,53 @@ final class CosmeticWorldRenderer {
   else if(style==1){for(int i=0;i<32;i++){float a=i*(float)Math.PI/16,b=(i+1)*(float)Math.PI/16;quad(faces,m,0xFF00E5FF,v(.35f*(float)Math.cos(a),.42f,.35f*(float)Math.sin(a)),v(.35f*(float)Math.cos(b),.42f,.35f*(float)Math.sin(b)),v(.29f*(float)Math.cos(b),.42f,.29f*(float)Math.sin(b)),v(.29f*(float)Math.cos(a),.42f,.29f*(float)Math.sin(a)));}}
   else for(int side:new int[]{-1,1})crystal(faces,m,side*.23f,.18f,0,side*.13f,.36f,-.08f,.09f,0xFF9CFFFF,0xFF00A8E8);
  }
+ private static void appendMesh(List<Face> out,List<Face> mesh,Matrix4f transform){
+  for(var f:mesh)quad(out,transform,f.color,
+   v(f.points[0],f.points[1],f.points[2]),v(f.points[3],f.points[4],f.points[5]),
+   v(f.points[6],f.points[7],f.points[8]),v(f.points[9],f.points[10],f.points[11]));
+ }
  private static List<Span> buildPreview(float scale,float angle,boolean head,int style){
  int x=0,y=0;var spans=new ArrayList<Span>();
  var faces=new ArrayList<Face>();var m=new Matrix4f().rotateY(angle).rotateX(.12f);
- if(head)headMesh(faces,m,style);
- else for(int side:new int[]{-1,1})styledWing(faces,new Matrix4f(m).translate(side*.13f,0,0).rotateY(side*.2f),side,style);
- faces.sort(java.util.Comparator.comparingDouble(f->(f.points[2]+f.points[5]+f.points[8]+f.points[11])/4.0));
- for(var f:faces){float[] px=new float[4],py=new float[4];float lo=Float.MAX_VALUE,hi=-Float.MAX_VALUE;for(int i=0;i<4;i++){px[i]=x+f.points[i*3]*scale;py[i]=y-f.points[i*3+1]*scale;lo=Math.min(lo,py[i]);hi=Math.max(hi,py[i]);}for(int row=(int)Math.floor(lo);row<hi;row++){float l=Float.MAX_VALUE,r=-Float.MAX_VALUE;for(int i=0;i<4;i++){int j=(i+1)%4;float yy=row+.5f;if((py[i]<=yy&&py[j]>yy)||(py[j]<=yy&&py[i]>yy)){float xx=px[i]+(px[j]-px[i])*(yy-py[i])/(py[j]-py[i]);l=Math.min(l,xx);r=Math.max(r,xx);}}if(l<r)spans.add(new Span((int)Math.floor(l),row,(int)Math.ceil(r),f.color));}}
- int extent=(int)Math.ceil(scale*3)+4;int side=extent*2+1;int[] pixels=new int[side*side];for(var span:spans){int yy=span.y+extent;if(yy<0||yy>=side)continue;for(int xx=Math.max(-extent,span.x);xx<Math.min(extent+1,span.end);xx++)pixels[yy*side+xx+extent]=span.color;}spans.clear();for(int yy=0;yy<side;yy++){int xx=0;while(xx<side){int col=pixels[yy*side+xx],start=xx++;while(xx<side&&pixels[yy*side+xx]==col)xx++;if(col!=0)spans.add(new Span(start-extent,yy-extent,xx-extent,col));}}return List.copyOf(spans);
+ if(head)appendMesh(faces,HEADS.get(style),m);
+ else{
+  appendMesh(faces,LEFT.get(style),new Matrix4f(m).translate(-.13f,0,0).rotateY(-.2f));
+  appendMesh(faces,RIGHT.get(style),new Matrix4f(m).translate(.13f,0,0).rotateY(.2f));
+ }
+ int extent=(int)Math.ceil(scale*3)+4,side=extent*2+1;
+ int[] pixels=new int[side*side];
+ float[] depth=new float[pixels.length];
+ java.util.Arrays.fill(depth,Float.NEGATIVE_INFINITY);
+ for(var f:faces){
+  rasterTriangle(f,0,1,2,scale,extent,side,pixels,depth);
+  rasterTriangle(f,0,2,3,scale,extent,side,pixels,depth);
+ }
+ spans.clear();for(int yy=0;yy<side;yy++){int xx=0;while(xx<side){int col=pixels[yy*side+xx],start=xx++;while(xx<side&&pixels[yy*side+xx]==col)xx++;if(col!=0)spans.add(new Span(start-extent,yy-extent,xx-extent,col));}}return List.copyOf(spans);
+ }
+ private static void rasterTriangle(Face f,int a,int b,int c,float scale,int extent,int side,int[] pixels,float[] depth){
+  float[] p=f.points;
+  float ax=p[a*3]*scale+extent,ay=extent-p[a*3+1]*scale;
+  float bx=p[b*3]*scale+extent,by=extent-p[b*3+1]*scale;
+  float cx=p[c*3]*scale+extent,cy=extent-p[c*3+1]*scale;
+  float area=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+  if(Math.abs(area)<1e-5f)return;
+  int minX=Math.max(0,(int)Math.floor(Math.min(ax,Math.min(bx,cx))));
+  int maxX=Math.min(side-1,(int)Math.ceil(Math.max(ax,Math.max(bx,cx))));
+  int minY=Math.max(0,(int)Math.floor(Math.min(ay,Math.min(by,cy))));
+  int maxY=Math.min(side-1,(int)Math.ceil(Math.max(ay,Math.max(by,cy))));
+  for(int y=minY;y<=maxY;y++)for(int x=minX;x<=maxX;x++){
+   float dx=x+.5f-ax,dy=y+.5f-ay;
+   float v=(dx*(cy-ay)-dy*(cx-ax))/area;
+   float w=((bx-ax)*dy-(by-ay)*dx)/area;
+   float u=1-v-w;
+   if(u<0||v<0||w<0)continue;
+   float z=u*p[a*3+2]+v*p[b*3+2]+w*p[c*3+2];
+   int index=y*side+x;
+   if(z>=depth[index]){
+    depth[index]=z;
+    pixels[index]=f.color;
+   }
+  }
  }
  private static void crownMesh(List<Face> out,Matrix4f m){
  for(int i=0;i<4;i++){var side=new Matrix4f(m).rotateY(i*(float)Math.PI/2);float y=.19f,z=.265f;quad(out,side,0xFFE9B84C,v(-.27f,y,z),v(.27f,y,z),v(.27f,y+.08f,z),v(-.27f,y+.08f,z));quad(out,side,0xFFFFDE82,v(-.27f,y+.08f,z),v(.27f,y+.08f,z),v(.27f,y+.08f,z-.035f),v(-.27f,y+.08f,z-.035f));crystal(out,side,0,y+.06f,z,0,.19f,0,.055f,0xFF9CFFFF,0xFF00A8E8);}

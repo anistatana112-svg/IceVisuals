@@ -21,7 +21,7 @@ final class MenuInk {
 
     static void toggle(DrawContext c, int x, int y, float amount, int track, int knob) {
         quad(c,x,y,25,13,0,920,100,52,track);
-        quad(c,x+2+Math.round(amount*11),y+2,9,9,108,920,40,40,knob);
+        quad(c,x+2+Math.round(amount*12),y+2,9,9,108,920,40,40,knob);
     }
 
     static void draw(DrawContext c, TextRenderer font, String text, int x, int y, int color, boolean shadow) {

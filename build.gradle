@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 group = 'dev.icevisuals'
-version = '1.1.3'
+version = '1.1.4'
 base { archivesName = 'IceVisuals-Free' }
 
 repositories { mavenCentral() }
@@ -118,18 +118,16 @@ tasks.named('processResources') {
 tasks.named('processResources') {
     doLast {
         final int cell=200, maxRadius=24, ss=4
-        def atlas=new java.awt.image.BufferedImage(cell,cell*maxRadius,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        def atlas=new java.awt.image.BufferedImage(cell*5,cell*5,java.awt.image.BufferedImage.TYPE_INT_ARGB)
         for(int r=1;r<=maxRadius;r++) {
-            int m=8*r+1, ox=2, oy=(r-1)*cell+2
+            int m=8*r+1, ox=((r-1)%5)*cell+2, oy=(r-1).intdiv(5)*cell+2
             for(int y=0;y<m;y++) for(int x=0;x<m;x++) {
                 int coverage=0
                 for(int sy=0;sy<4;sy++) for(int sx=0;sx<4;sx++) {
-                    double px=(x+(sx+.5d)/4d)/ss
-                    double py=(y+(sy+.5d)/4d)/ss
-                    double side=2*r
-                    double cx=Math.max(r,Math.min(side-r,px))
-                    double cy=Math.max(r,Math.min(side-r,py))
-                    if((px-cx)*(px-cx)+(py-cy)*(py-cy)<=r*r) coverage++
+                    double px=x+(sx+.5d)/4d
+                    double py=y+(sy+.5d)/4d
+                    double center=m/2d
+                    if((px-center)*(px-center)+(py-center)*(py-center)<=center*center) coverage++
                 }
                 int alpha=(int)Math.round(coverage*255d/16d)
                 atlas.setRGB(ox+x,oy+y,(alpha<<24)|0xFFFFFF)
@@ -138,6 +136,7 @@ tasks.named('processResources') {
         def output=new File(destinationDir,'assets/icevisuals/textures/gui/rounded_masks.png')
         output.parentFile.mkdirs()
         javax.imageio.ImageIO.write(atlas,'png',output)
+        new File(output.parentFile,'rounded_masks.png.mcmeta').text=groovy.json.JsonOutput.toJson([texture:[blur:true,clamp:true]])
     }
 }
 
