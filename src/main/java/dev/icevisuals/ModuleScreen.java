@@ -17,6 +17,21 @@ final class ModuleScreen extends Screen {
  private static final int[] ALL_IDS=java.util.stream.IntStream.range(0,N.length).toArray();
  private int[] ids(){return category==0?ALL_IDS:GROUP_IDS[category];}
  private boolean btn(DrawContext c,String t,int x,int y,int w,int mx,int my,boolean click){return IceUi.button(c,textRenderer,t,x,y,w,20,mx,my,click,false);}
+ // All text stays in a separate lane, even with the custom glyph atlas.
+ private void cardLabel(DrawContext c,String text,int x,int y,int right,int color){
+  int available=right-x;
+  if(available<=1)return;
+  int maxWidth=available-1; // MenuInk draws one extra pixel beyond the final advance.
+  String label=text;
+  if(textRenderer.getWidth(label)>maxWidth){
+   String ellipsis="…";
+   int remaining=maxWidth-textRenderer.getWidth(ellipsis);
+   if(remaining<0)return;
+   label=textRenderer.trimToWidth(label,remaining).stripTrailing()+ellipsis;
+  }
+  c.enableScissor(x,y-1,right,y+10);
+  try{MenuInk.draw(c,textRenderer,label,x,y,color,false);}finally{c.disableScissor();}
+ }
  private int panelW(){return Math.min(468,width-12);}
  private int panelH(){return Math.min(280,height-12);}
  private int cols(){return panelW()>=380?2:1;}
@@ -106,10 +121,11 @@ final class ModuleScreen extends Screen {
   switches[i]+=( (on(i)?1f:0f)-switches[i])*frameStep;
   FrostShape.round(c,xx,yy,cw,30,6,over?IceUi.HOVER:IceUi.SURFACE);
   if(enabled)FrostShape.round(c,xx+3,yy+7,2,16,1,IceUi.accent());
-  IceUi.label(c,textRenderer,N[i],xx+9,yy+5,cw-43,enabled?IceUi.accent():IceUi.TEXT);
-  IceUi.label(c,textRenderer,DESC[i],xx+9,yy+17,cw-15,IceUi.MUTED);
+  int switchX=xx+cw-32,textRight=switchX-5;
+  cardLabel(c,N[i],xx+9,yy+5,textRight,enabled?IceUi.accent():IceUi.TEXT);
+  cardLabel(c,DESC[i],xx+9,yy+17,textRight,IceUi.MUTED);
   if(i==35)IceUi.center(c,textRenderer,">",xx+cw-27,yy+2,23,17,IceUi.MUTED);
-  else IceUi.switcher(c,xx+cw-32,yy+8,switches[i]);
+  else IceUi.switcher(c,switchX,yy+8,switches[i]);
  }
  FrostShape.round(c,x+w-10,top,3,track,1,IceUi.SURFACE);
  if(max>0)FrostShape.round(c,x+w-10,top+offset*(track-thumb)/max,3,thumb,1,IceUi.accent());
