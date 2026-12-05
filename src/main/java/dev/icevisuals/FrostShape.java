@@ -20,13 +20,13 @@ final class FrostShape {
   // Nine slices from a single immutable mask atlas. The centre and edges stretch, never tile.
   quad(c,x,y,r,r,2,v,4*r,4*r,color);
   quad(c,x+r,y,iw,r,2+4*r,v,1,4*r,color);
-  quad(c,x+w-r,y,r,r,2+m-4*r,v,4*r,4*r,color);
+  quad(c,x+w-r,y,r,r,2+4*r+1,v,4*r,4*r,color);
   quad(c,x,y+r,r,ih,2,v+4*r,4*r,1,color);
   quad(c,x+r,y+r,iw,ih,2+4*r,v+4*r,1,1,color);
-  quad(c,x+w-r,y+r,r,ih,2+m-4*r,v+4*r,4*r,1,color);
-  quad(c,x,y+h-r,r,r,2,v+m-4*r,4*r,4*r,color);
-  quad(c,x+r,y+h-r,iw,r,2+4*r,v+m-4*r,1,4*r,color);
-  quad(c,x+w-r,y+h-r,r,r,2+m-4*r,v+m-4*r,4*r,4*r,color);
+  quad(c,x+w-r,y+r,r,ih,2+4*r+1,v+4*r,4*r,1,color);
+  quad(c,x,y+h-r,r,r,2,v+4*r+1,4*r,4*r,color);
+  quad(c,x+r,y+h-r,iw,r,2+4*r,v+4*r+1,1,4*r,color);
+  quad(c,x+w-r,y+h-r,r,r,2+4*r+1,v+4*r+1,4*r,4*r,color);
  }
  static void snow(DrawContext c,int x,int y){
   int col=IceUi.accent();c.fill(x-1,y-6,x+1,y+7,col);
