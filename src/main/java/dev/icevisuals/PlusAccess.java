@@ -1,5 +1,8 @@
 package dev.icevisuals;
 import java.nio.file.*;
+import java.net.URI;
+import java.net.http.*;
+import java.time.Duration;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.security.spec.X509EncodedKeySpec;
@@ -16,6 +19,10 @@ public final class PlusAccess {
  private static volatile long expires,lease,leaseNanos,plusNanos;
  private static volatile boolean linked;
  private static PublicKey verificationKey;
+ private static final HttpClient PLAY_HTTP=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NEVER).build();
+ private static String playToken="";
+ private static boolean playBusy,reportedPlaying;
+ private static long nextPlayPing,retryPlayAfter;
  private static String random(){byte[] b=new byte[32];RNG.nextBytes(b);return HexFormat.of().formatHex(b);}
  private static long now(){return System.currentTimeMillis()/1000;}
  public static boolean linked(){return linked&&now()<lease&&System.nanoTime()-leaseNanos<0;}
@@ -61,10 +68,24 @@ public final class PlusAccess {
    lease=end;leaseNanos=n+Math.min(SESSION_SECONDS,end-t)*1000000000L;
    expires=plus;plusNanos=n+Math.max(0,Math.min(SESSION_SECONDS,Math.min(end-t,plus-t)))*1000000000L;
    nick=username;linked=true;challenge="";status="Вход подтверждён";
+   String token=o.has("playToken")?o.get("playToken").getAsString():"";
+   playToken=token.matches("[a-f0-9]{64}")?token:"";reportedPlaying=false;nextPlayPing=retryPlayAfter=0;
   }catch(Exception e){status="Неверный или просроченный код. Откройте браузер заново.";}
  }
- static synchronized void clear(){linked=false;expires=lease=leaseNanos=plusNanos=0;nick="";challenge=random();status="Войдите через браузер";}
+ static synchronized void clear(){if(!playToken.isEmpty()&&reportedPlaying&&!playBusy)sendPlay(false);playToken="";reportedPlaying=false;nextPlayPing=retryPlayAfter=0;linked=false;expires=lease=leaseNanos=plusNanos=0;nick="";challenge=random();status="Войдите через браузер";}
  static synchronized void tick(boolean playing){
   if(linked&&!linked()){clear();status="Сессия истекла. Подтвердите вход снова.";}
+  if(!linked()||playToken.isEmpty()||playBusy)return;
+  long n=System.nanoTime();
+  if(retryPlayAfter!=0&&n-retryPlayAfter<0)return;
+  if(playing!=reportedPlaying||(playing&&n-nextPlayPing>=0))sendPlay(playing);
+ }
+ private static synchronized void sendPlay(boolean playing){
+  final String token=playToken;if(token.isEmpty()||playBusy)return;
+  JsonObject body=new JsonObject();body.addProperty("hwid",hwid);body.addProperty("playing",playing);
+  playBusy=true;retryPlayAfter=0;reportedPlaying=playing;nextPlayPing=System.nanoTime()+30_000_000_000L;
+  try{var request=HttpRequest.newBuilder(URI.create(Endpoints.get("playtime"))).timeout(Duration.ofSeconds(10)).header("Content-Type","application/json").header("Authorization","Bearer "+token).POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
+   PLAY_HTTP.sendAsync(request,HttpResponse.BodyHandlers.discarding()).whenComplete((response,error)->{synchronized(PlusAccess.class){playBusy=false;if(!playToken.equals(token))return;if(error!=null||response.statusCode()!=200){retryPlayAfter=nextPlayPing=System.nanoTime()+15_000_000_000L;if(!playing)reportedPlaying=true;}}});
+  }catch(RuntimeException ex){playBusy=false;retryPlayAfter=nextPlayPing=System.nanoTime()+15_000_000_000L;if(!playing)reportedPlaying=true;}
  }
 }
