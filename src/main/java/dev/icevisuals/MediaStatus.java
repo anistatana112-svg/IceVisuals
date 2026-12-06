@@ -55,10 +55,10 @@ final class MediaStatus {
     }
     private static void query() throws Exception{
         var lines=run(java.util.Map.of());
-        boolean received=false;String raw="";
+        boolean received=false;String raw="",album="";
         for(String line:lines){
             if(line.startsWith("ICE_MEDIA:")){
-                JsonObject d=JsonParser.parseString(line.substring(10)).getAsJsonObject();
+                JsonObject d=JsonParser.parseString(line.substring(10)).getAsJsonObject();album=str(d,"album");
                 var updated=new Snapshot(str(d,"app"),str(d,"title"),str(d,"artist"),str(d,"state"),number(d,"position"),number(d,"start"),number(d,"end"),System.currentTimeMillis(),flag(d,"seek"),flag(d,"previous"),flag(d,"next"),flag(d,"toggle"));
                 if(!updated.title.equals(title)||!updated.artist.equals(artist)||!updated.app.equals(snapshot.app))cover="";
                 snapshot=updated;title=updated.title;artist=updated.artist;state=updated.state;received=true;
@@ -69,7 +69,7 @@ final class MediaStatus {
         String image=CoverArt.prepare(raw);
         if(!image.isBlank())cover=image;
         else if(IceVisualsClient.settings.catalogArtwork&&!artist.isBlank()){
-            String fallback=CoverArt.prepare(CatalogArtwork.lookup(title,artist));
+            String fallback=CoverArt.prepare(CatalogArtwork.lookup(title,artist,album));
             if(IceVisualsClient.settings.catalogArtwork&&!fallback.isBlank())cover=fallback;
         }
     }

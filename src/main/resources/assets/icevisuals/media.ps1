@@ -64,37 +64,84 @@ if ($info.PlaybackStatus.ToString() -eq 'Playing') {
         $position += $elapsed * $rate
     }
 }
-'ICE_MEDIA:' + (@{ title=[string]$media.Title; artist=[string]$media.Artist; app=[string]$session.SourceAppUserModelId; state=$info.PlaybackStatus.ToString(); position=[long]$position; start=[long]$timeline.StartTime.TotalMilliseconds; end=[long]$timeline.EndTime.TotalMilliseconds; seek=[bool]$controls.IsPlaybackPositionEnabled; previous=[bool]$controls.IsPreviousEnabled; next=[bool]$controls.IsNextEnabled; toggle=[bool]($controls.IsPlayPauseToggleEnabled -or $controls.IsPauseEnabled -or $controls.IsPlayEnabled) } | ConvertTo-Json -Compress)
-$cover = ''
-if ($media.Thumbnail) {
+'ICE_MEDIA:' + (@{ title=[string]$media.Title; artist=[string]$media.Artist; album=[string]$media.AlbumTitle; app=[string]$session.SourceAppUserModelId; state=$info.PlaybackStatus.ToString(); position=[long]$position; start=[long]$timeline.StartTime.TotalMilliseconds; end=[long]$timeline.EndTime.TotalMilliseconds; seek=[bool]$controls.IsPlaybackPositionEnabled; previous=[bool]$controls.IsPreviousEnabled; next=[bool]$controls.IsNextEnabled; toggle=[bool]($controls.IsPlayPauseToggleEnabled -or $controls.IsPauseEnabled -or $controls.IsPlayEnabled) } | ConvertTo-Json -Compress)
+# Convert a native Windows thumbnail to a bounded PNG when possible. The raw bytes
+# remain a fallback for codecs that GDI+ cannot handle.
+function Convert-Cover([byte[]]$bytes) {
     try {
-        $stream = Await ($media.Thumbnail.OpenReadAsync()) $streamType
+        Add-Type -AssemblyName System.Drawing
+        $source = [IO.MemoryStream]::new($bytes)
         try {
-            $size = [long]$stream.Size
-            if ($size -le 0 -or $size -gt 24000000) { throw 'Invalid thumbnail size' }
+            $image = [Drawing.Image]::FromStream($source, $true, $true)
             try {
-                # Read directly from the WinRT stream, avoiding System.Drawing and image codecs in PowerShell.
-                $inputStream = $stream.GetInputStreamAt(0)
+                if ($image.Width -lt 1 -or $image.Height -lt 1 -or $image.Width -gt 8192 -or $image.Height -gt 8192) { throw 'Invalid image dimensions' }
+                $bitmap = [Drawing.Bitmap]::new(256,256)
+                try {
+                    $g = [Drawing.Graphics]::FromImage($bitmap)
+                    try {
+                        $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                        $side = [Math]::Min($image.Width,$image.Height)
+                        $x = [int](($image.Width-$side)/2)
+                        $y = [int](($image.Height-$side)/2)
+                        $g.DrawImage($image,[Drawing.Rectangle]::new(0,0,256,256),[Drawing.Rectangle]::new($x,$y,$side,$side),[Drawing.GraphicsUnit]::Pixel)
+                    } finally { $g.Dispose() }
+                    $png = [IO.MemoryStream]::new()
+                    try { $bitmap.Save($png,[Drawing.Imaging.ImageFormat]::Png); return [Convert]::ToBase64String($png.ToArray()) }
+                    finally { $png.Dispose() }
+                } finally { $bitmap.Dispose() }
+            } finally { $image.Dispose() }
+        } finally { $source.Dispose() }
+    } catch { return [Convert]::ToBase64String($bytes) }
+}
+function Get-Cover($thumbnail) {
+    if ($null -eq $thumbnail) { return '' }
+    $stream = Await ($thumbnail.OpenReadAsync()) $streamType
+    try {
+        $size = [long]$stream.Size
+        if ($size -le 0 -or $size -gt 24000000) { throw 'Invalid thumbnail size' }
+        $bytes = $null
+        # The .NET wrapper is the most reliable route for IRandomAccessStream.
+        try {
+            $net = [System.IO.WindowsRuntimeStreamExtensions]::AsStream($stream)
+            try {
+                $buffer = [IO.MemoryStream]::new()
+                try { $net.CopyTo($buffer); if ($buffer.Length -ne $size) { throw 'Incomplete thumbnail' }; $bytes = $buffer.ToArray() }
+                finally { $buffer.Dispose() }
+            } finally { $net.Dispose() }
+        } catch {
+            # Open a fresh WinRT stream if the first wrapper consumed or closed it.
+            try { $stream.Dispose() } catch {}
+            $stream = Await ($thumbnail.OpenReadAsync()) $streamType
+            $inputStream = $stream.GetInputStreamAt(0)
+            try {
                 $reader = $readerType::new($inputStream)
                 try {
                     $loaded = Await ($reader.LoadAsync([uint32]$size)) ([uint32])
                     if ($loaded -ne $size) { throw 'Incomplete thumbnail' }
-                    $bytes = New-Object byte[] ([int]$loaded)
+                    $bytes = [byte[]]::new([int]$loaded)
                     $reader.ReadBytes($bytes)
-                    $cover = [Convert]::ToBase64String($bytes)
                 } finally { $reader.Dispose() }
-            } catch {
-                $net = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream.GetInputStreamAt(0))
-                try {
-                    $buffer = [IO.MemoryStream]::new()
-                    try {
-                        $net.CopyTo($buffer)
-                        if ($buffer.Length -ne $size) { throw 'Incomplete thumbnail' }
-                        $cover = [Convert]::ToBase64String($buffer.ToArray())
-                    } finally { $buffer.Dispose() }
-                } finally { $net.Dispose() }
-            }
-        } finally { $stream.Dispose() }
-    } catch { 'ICE_COVER_ERROR:' + $_.Exception.Message }
+            } finally { try { $inputStream.Dispose() } catch {} }
+        }
+        if ($null -eq $bytes -or $bytes.Length -eq 0) { return '' }
+        return (Convert-Cover $bytes)
+    } finally { try { $stream.Dispose() } catch {} }
 }
+$cover = ''
+try { $cover = Get-Cover $media.Thumbnail } catch { 'ICE_COVER_ERROR:' + $_.Exception.Message }
+# Sometimes the current media session omits the thumbnail but the matching
+# application/browser session exposes it. Never use another track's artwork.
+if (-not $cover -and $media.Title) {
+    foreach ($candidate in $manager.GetSessions()) {
+        if ($candidate.SourceAppUserModelId -eq $session.SourceAppUserModelId) { continue }
+        try {
+            $other = Await ($candidate.TryGetMediaPropertiesAsync()) $mediaType
+            if ($other.Title -eq $media.Title -and $other.Artist -eq $media.Artist -and $other.Thumbnail) {
+                $cover = Get-Cover $other.Thumbnail
+                if ($cover) { break }
+            }
+        } catch {}
+    }
+}
+if (-not $cover) { 'ICE_COVER_ERROR:No thumbnail supplied by media session' }
 'ICE_COVER:' + $cover

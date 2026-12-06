@@ -2,6 +2,10 @@ package dev.icevisuals;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.*;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.gl.UniformType;
 import net.minecraft.client.util.BufferAllocator;
 import net.minecraft.util.Identifier;
 import org.joml.Matrix4f;
@@ -27,14 +31,14 @@ final class CosmeticWorldRenderer {
  float t=ctx.tickCounter().getTickProgress(false);var cam=ctx.camera().getCameraPos();var faces=new ArrayList<Instance>();
  for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showCrown=p==m.player?PlusAccess.active()&&s.cosmeticCrown:remote!=null&&remote.crown(),showWings=p==m.player?PlusAccess.active()&&s.cosmeticWings:remote!=null&&remote.wings();int pet=p==m.player?(PlusAccess.active()?s.shoulderPet:-1):remote!=null&&remote.badge()>=0?remote.pet():-1;if(!showCrown&&!showWings&&pet<0)continue;var pos=p.getLerpedPos(t);
  var root=new Matrix4f().translation((float)(pos.x-cam.x),(float)(pos.y-cam.y),(float)(pos.z-cam.z));
- if(pet>=0){var shoulder=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.20f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(.34f,0,0).scale(.49f);ShoulderPets.append(faces,shoulder,pet,p,t);}
+ if(pet>=0){var shoulder=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.20f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(.51f,0,0).scale(.40f);ShoulderPets.append(faces,shoulder,pet,p,t);}
  if(showCrown){
   var head=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())+.02f,0).rotateY((float)Math.toRadians(-p.getHeadYaw())).rotateX((float)Math.toRadians(p.getPitch(t)));
-  faces.add(new Instance(HEADS.get(p==m.player?Math.floorMod(s.headStyle,3):0),head));
+  faces.add(new Instance(HEADS.get(p==m.player?Math.floorMod(s.headStyle,3):remote.headStyle()),head));
  }
  if(showWings){
   var body=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.38f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.17f);
-  float flap=(float)Math.sin((p.age+t)*.12)*.10f;int style=p==m.player?Math.floorMod(s.wingStyle,5):0;
+  float flap=(float)Math.sin((p.age+t)*.12)*.10f;int style=p==m.player?Math.floorMod(s.wingStyle,5):remote.wingStyle();
   faces.add(new Instance(LEFT.get(style),new Matrix4f(body).translate(-.13f,0,0).rotateY(-(.20f+flap))));
   faces.add(new Instance(RIGHT.get(style),new Matrix4f(body).translate(.13f,0,0).rotateY(.20f+flap)));
  }
@@ -46,12 +50,19 @@ final class CosmeticWorldRenderer {
  if(buffers==null){allocator=new BufferAllocator(262144);buffers=VertexConsumerProvider.immediate(allocator);}
  var mat=ctx.matrices().peek().getPositionMatrix();
  var vertices=buffers.getBuffer(SOLID);var transform=new Matrix4f();
- for(var instance:frame){transform.set(mat).mul(instance.transform);for(var f:instance.mesh){for(int i=0;i<4;i++){int j=i*3;vertices.vertex(transform,f.points[j],f.points[j+1],f.points[j+2]).color(f.color);}}}
+ for(var instance:frame){transform.set(mat).mul(instance.transform);for(var f:instance.mesh){for(int i=0;i<4;i++){int j=i*3;vertices.vertex(transform,f.points[j],f.points[j+1],f.points[j+2]).color(f.color|0xFF000000);}}}
  buffers.draw();
  });
  net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(m->{frame=List.of();if(allocator!=null)allocator.close();for(var id:PREVIEWS.values())m.getTextureManager().destroyTexture(id);PREVIEWS.clear();});
  }
- private static final RenderLayer SOLID=RenderLayer.of("icevisuals_crystal_mesh",RenderSetup.builder(net.minecraft.client.gl.RenderPipelines.DEBUG_QUADS).build());
+ private static final RenderPipeline OPAQUE=RenderPipeline.builder()
+  .withLocation(Identifier.of("icevisuals","pipeline/cosmetics_opaque"))
+  .withVertexShader("core/position_color").withFragmentShader("core/position_color")
+  .withUniform("DynamicTransforms",UniformType.UNIFORM_BUFFER).withUniform("Projection",UniformType.UNIFORM_BUFFER)
+  .withVertexFormat(VertexFormats.POSITION_COLOR,VertexFormat.DrawMode.QUADS)
+  .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(true)
+  .withCull(false).withoutBlend().build();
+ private static final RenderLayer SOLID=RenderLayer.of("icevisuals_cosmetics_opaque",RenderSetup.builder(OPAQUE).build());
  static void quad(List<Face> out,Matrix4f m,int color,float[]... p){float[] a=new float[12];int j=0;for(float[] q:p){var v=m.transformPosition(new Vector3f(q[0],q[1],q[2]));a[j++]=v.x;a[j++]=v.y;a[j++]=v.z;}out.add(new Face(a,color));}
  private static void mirror(List<Face> source,List<Face> target){
   for(var face:source){

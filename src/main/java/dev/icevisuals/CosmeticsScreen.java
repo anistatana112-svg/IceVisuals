@@ -65,7 +65,7 @@ final class CosmeticsScreen extends Screen {
    int headY=py+Math.max(9,(bottom-py-2*scale)/2);
    if(s.cosmeticCrown)CosmeticWorldRenderer.preview(c,center,headY+scale/5,scale*.8f,(float)Math.toRadians(rotation),true,s.headStyle);
    if(s.cosmeticWings)CosmeticWorldRenderer.preview(c,center,headY+scale,scale*.8f,(float)Math.toRadians(rotation),false,s.wingStyle);
-   if(s.shoulderPet>=0&&s.shoulderPet<4)CosmeticWorldRenderer.petPreview(c,center+Math.round((float)Math.cos(Math.toRadians(rotation))*.34f*scale),headY+Math.round(scale*.50f),scale*.49f,(float)Math.toRadians(rotation),s.shoulderPet);
+   if(s.shoulderPet>=0&&s.shoulderPet<4)CosmeticWorldRenderer.petPreview(c,center+Math.round((float)Math.cos(Math.toRadians(rotation))*.51f*scale),headY+Math.round(scale*.50f),scale*.40f,(float)Math.toRadians(rotation),s.shoulderPet);
   }finally{c.disableScissor();}
   IceUi.center(c,textRenderer,ProfilePreview.name(client),px+3,bottom+3,previewW-6,13,IceUi.TEXT);
   IceUi.center(c,textRenderer,((s.cosmeticCrown?1:0)+(s.cosmeticWings?1:0)+(s.shoulderPet>=0?1:0))+" / 3  •  надето",px+3,bottom+16,previewW-6,13,IceUi.accent());

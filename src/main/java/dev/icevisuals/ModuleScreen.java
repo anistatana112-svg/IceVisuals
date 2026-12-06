@@ -132,7 +132,7 @@ final class ModuleScreen extends Screen {
  if(selected==20){for(int i=0;i<3;i++){int n=6+i*4;if(btn(c,n+" чанков",x+12+i*85,y+116,80,mx,my,click)){s.optimizationDistance=n;s.save();if(s.optimization)OptimizationProfile.apply(client,s);}}}
  if(selected==9){if(btn(c,"Размер: "+s.crosshairSize,x+12,y+116,120,mx,my,click)){s.crosshairSize=s.crosshairSize%12+1;s.save();}if(btn(c,"Зазор: "+s.crosshairGap,x+12,y+140,120,mx,my,click)){s.crosshairGap=(s.crosshairGap+1)%10;s.save();}}
  if(selected==4){
-  if(btn(c,"Обложки iTunes: "+(s.catalogArtwork?"вкл":"выкл"),x+122,y+90,145,mx,my,click)){s.catalogArtwork=!s.catalogArtwork;s.save();}
+  if(btn(c,"Поиск обложек: "+(s.catalogArtwork?"вкл":"выкл"),x+122,y+90,145,mx,my,click)){s.catalogArtwork=!s.catalogArtwork;s.save();}
   int px=x+12,musicY=y+116;
   if(w>=MusicHud.WIDTH+24 && h>=256){MusicHud.render(c,client,px,musicY,mx,my);if(click)MusicHud.click(mx,my,px,musicY);}
   else {MediaStatus.poll();IceUi.label(c,textRenderer,"Откройте чат для управления",px,musicY,w-24,IceUi.TEXT);}
