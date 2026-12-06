@@ -20,7 +20,7 @@ public final class CommunityClient {
  private static synchronized String guestKey() throws Exception {if(guestKey!=null)return guestKey;var p=java.nio.file.Path.of("config","icevisuals","guest.key");java.nio.file.Files.createDirectories(p.getParent());if(java.nio.file.Files.exists(p)){String k=java.nio.file.Files.readString(p).trim();if(k.matches("[a-f0-9]{64}"))return guestKey=k;}byte[] b=new byte[32];new java.security.SecureRandom().nextBytes(b);guestKey=HexFormat.of().formatHex(b);java.nio.file.Files.writeString(p,guestKey);return guestKey;}
  private static volatile boolean busy;
  private static volatile String status="";
- private static void notice(MinecraftClient m,String value){if(value.equals(status))return;status=value;m.execute(()->{if(m.player!=null&&IceVisualsClient.settings.communityEnabled)m.player.sendMessage(net.minecraft.text.Text.literal("[IceVisuals] "+value),false);});}
+ private static void notice(MinecraftClient m,String value){if(value.equals(status))return;status=value;org.slf4j.LoggerFactory.getLogger("IceVisuals").debug("Community: {}",value);}
  private static volatile String token="";
  private static volatile long expires;
  private static volatile String scope="";
@@ -46,7 +46,7 @@ public final class CommunityClient {
   final String groupAddress=address;
   if(!address.equals(scope)){scope=address;synchronized(lastSeen){lastSeen.clear();}players=Map.of();validUntil=0;next=0;}
   long now=System.currentTimeMillis();if(busy||now<next)return;next=now+10000;busy=true;
-  var session=m.getSession();var gameUuid=m.player.getUuid();boolean crown=PlusAccess.active()&&s.cosmeticCrown,wings=PlusAccess.active()&&s.cosmeticWings;var visible=new JsonArray();visible.add(gameUuid.toString().replace("-",""));if(m.getNetworkHandler()!=null)for(var entry:m.getNetworkHandler().getPlayerList()){if(visible.size()>=80)break;visible.add(entry.getProfile().id().toString().replace("-",""));}
+  var session=m.getSession();var gameUuid=m.player.getUuid();boolean crown=PlusAccess.active()&&s.cosmeticCrown,wings=PlusAccess.active()&&s.cosmeticWings;var visible=new JsonArray();visible.add(gameUuid.toString().replace("-",""));if(m.world!=null)for(var p:m.world.getPlayers()){if(visible.size()>=80)break;visible.add(p.getUuid().toString().replace("-",""));}if(m.getNetworkHandler()!=null)for(var entry:m.getNetworkHandler().getPlayerList()){if(visible.size()>=80)break;visible.add(entry.getProfile().id().toString().replace("-",""));}
   CompletableFuture.runAsync(()->{try{
    if(gameUuid.version()==3){guest(m,groupAddress,gameUuid,crown,wings,visible);return;}
    if(token.isEmpty()||expires<System.currentTimeMillis()/1000+60){

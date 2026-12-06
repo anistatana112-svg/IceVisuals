@@ -35,6 +35,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         CosmeticWorldRenderer.init();
         TrailEffect.init();
         WorldParticles.init();
+        BurstEffects.init();
         updates = new UpdateChecker();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommandManager.literal("icevisuals")
@@ -113,7 +114,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         int sw = mc.getWindow().getScaledWidth();
         ExtraVisuals.render(ctx, mc, settings);
         CombatEffects.render(ctx,mc,settings);
-        BurstEffects.render(ctx,mc,settings);
+        InventoryHud.render(ctx,mc,settings);
         UtilityModules.render(ctx,mc,settings);
         NewVisuals.render(ctx,mc,settings);
         FallPreview.render(ctx,mc,settings);

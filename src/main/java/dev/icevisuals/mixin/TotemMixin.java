@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPlayNetworkHandler.class)
 public class TotemMixin {
  @Inject(method="onEntityStatus",at=@At("TAIL"),require=0)
- private void ice$totem(EntityStatusS2CPacket p,CallbackInfo ci){var m=MinecraftClient.getInstance();if(m.world!=null&&m.player!=null&&p.getStatus()==35&&p.getEntity(m.world)==m.player)BurstEffects.totem();}
+ private void ice$totem(EntityStatusS2CPacket p,CallbackInfo ci){var m=MinecraftClient.getInstance();if(m.world!=null&&m.player!=null&&p.getEntity(m.world) instanceof net.minecraft.entity.player.PlayerEntity player){if(p.getStatus()==35)BurstEffects.trigger(player,true);else if(p.getStatus()==3)BurstEffects.trigger(player,false);}}
 }

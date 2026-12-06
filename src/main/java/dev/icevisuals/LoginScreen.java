@@ -23,7 +23,7 @@ final class LoginScreen extends Screen {
  c.drawText(textRenderer,"2. Скопируйте код с сайта и вставьте",x+15,y+87,IceUi.TEXT,false);
  super.render(c,mx,my,delta);
  c.drawText(textRenderer,textRenderer.trimToWidth(PlusAccess.status(),270),x+15,y+190,IceUi.accent(),false);
- c.drawText(textRenderer,"Сессия 24 часа • пароль только на сайте",x+15,y+205,IceUi.MUTED,false);
+ c.drawText(textRenderer,"Вход сохраняется • пароль только на сайте",x+15,y+205,IceUi.MUTED,false);
  }
  @Override public void close(){if(code!=null)code.setText("");client.setScreen(parent);}
 }

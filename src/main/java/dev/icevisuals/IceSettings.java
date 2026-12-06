@@ -27,7 +27,8 @@ public final class IceSettings {
  public boolean cosmeticCrown=false,cosmeticWings=false; public int wingStyle=0,headStyle=0;
  public boolean smallOffhand=false,noFire=false; public float offhandScale=.85f,mainHandScale=.85f;
  public java.util.Map<String,Float> scales=new java.util.HashMap<>();
- public boolean killEffect=false,totemEffect=false; public int totemStyle=0;
+ public boolean killEffect=false,totemEffect=false; public int totemStyle=0,killStyle=0;
+ public boolean inventoryHud=false,inventoryHotbar=false;
     public boolean optimization=false; public int optimizationDistance=8;
  public boolean crosshairEditor=false,memoryManager=false,maceHelper=false,damagerHelper=false; public int crosshairSize=5,crosshairGap=3,crosshairColor=0xFF9CE8FF;
     public String discordApplicationId=""; public String discordImageKey="icevisuals"; public boolean discordRpc=true;
