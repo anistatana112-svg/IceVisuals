@@ -14,13 +14,18 @@ public final class IceSettings {
  public boolean communityEnabled=false;
  public boolean fullGamma=false;
  public boolean fallPreview=false;
+ public boolean customSounds=false,bodyGlow=false,worldParticles=false,nearHud=false;
+ public int[] soundVolumes={65,80,75,75,75,75};
+ public int glowColor=0xFF82D9F2,glowRange=64; public boolean glowSelf=false;
+ public int worldParticleStyle=0,worldParticleColor=0xFF82D9F2,worldParticleCount=72; public boolean worldTurbulence=true;
+ public int nearRows=6,nearRange=128;
  public boolean motionBlur=false; public int motionBlurStrength=45;
  public boolean autoAnalysis=false,chunkOptimizer=false; public int targetFps=60;
  public boolean keybindHud=true; public java.util.Map<String,Integer> binds=new java.util.HashMap<>();
  public boolean handAnimations=false,trails=false; public int handStyle=0,trailDensity=2;
  public int plusTheme=0,plusBadge=0;
  public boolean cosmeticCrown=false,cosmeticWings=false; public int wingStyle=0,headStyle=0;
- public boolean smallOffhand=false,noFire=false; public float offhandScale=.55f;
+ public boolean smallOffhand=false,noFire=false; public float offhandScale=.85f,mainHandScale=.85f;
  public java.util.Map<String,Float> scales=new java.util.HashMap<>();
  public boolean killEffect=false,totemEffect=false; public int totemStyle=0;
     public boolean optimization=false; public int optimizationDistance=8;
@@ -36,7 +41,13 @@ public final class IceSettings {
     public String nickname="IcePlayer";
     public boolean updateNotifications = true;
 
-    static IceSettings normalize(IceSettings saved) { if(saved.binds==null)saved.binds=new java.util.HashMap<>(); if(saved.positions==null)saved.positions=new java.util.HashMap<>(); if(saved.scales==null)saved.scales=new java.util.HashMap<>(); saved.binds.entrySet().removeIf(e->e.getKey()==null||e.getValue()==null||e.getValue()<32||e.getValue()>348); saved.handStyle=Math.floorMod(saved.handStyle,3); saved.trailDensity=Math.max(1,Math.min(4,saved.trailDensity)); saved.particleLife=Math.max(50,Math.min(3000,saved.particleLife)); saved.particleSize=Math.max(1,Math.min(12,saved.particleSize)); saved.offhandScale=Float.isFinite(saved.offhandScale)?Math.max(.2f,Math.min(1f,saved.offhandScale)):.55f; saved.motionBlurStrength=Math.max(0,Math.min(100,saved.motionBlurStrength)); if(saved.nickname==null)saved.nickname="IcePlayer"; return saved; }
+    static IceSettings normalize(IceSettings saved) { if(saved.binds==null)saved.binds=new java.util.HashMap<>(); if(saved.positions==null)saved.positions=new java.util.HashMap<>(); if(saved.scales==null)saved.scales=new java.util.HashMap<>(); if(saved.binds.containsKey("Small Offhand")){saved.binds.putIfAbsent("Small Hand",saved.binds.remove("Small Offhand"));} saved.binds.entrySet().removeIf(e->e.getKey()==null||e.getValue()==null||e.getValue()<32||e.getValue()>348); saved.handStyle=Math.floorMod(saved.handStyle,3); saved.trailDensity=Math.max(1,Math.min(4,saved.trailDensity)); saved.particleLife=Math.max(50,Math.min(3000,saved.particleLife)); saved.particleSize=Math.max(1,Math.min(12,saved.particleSize)); saved.offhandScale=Float.isFinite(saved.offhandScale)&&saved.offhandScale>=.65f?Math.min(1f,saved.offhandScale):.85f;
+ saved.mainHandScale=Float.isFinite(saved.mainHandScale)?Math.max(.65f,Math.min(1f,saved.mainHandScale)):.85f;
+ if(saved.soundVolumes==null||saved.soundVolumes.length!=6)saved.soundVolumes=new int[]{65,80,75,75,75,75};
+ for(int i=0;i<6;i++)saved.soundVolumes[i]=Math.max(0,Math.min(100,saved.soundVolumes[i]));
+ saved.glowRange=Math.max(16,Math.min(128,saved.glowRange));
+ saved.worldParticleCount=Math.max(16,Math.min(128,saved.worldParticleCount));saved.worldParticleStyle=Math.floorMod(saved.worldParticleStyle,4);
+ saved.nearRows=Math.max(3,Math.min(12,saved.nearRows));saved.nearRange=Math.max(16,Math.min(256,saved.nearRange)); saved.motionBlurStrength=Math.max(0,Math.min(100,saved.motionBlurStrength)); if(saved.nickname==null)saved.nickname="IcePlayer"; return saved; }
     public static IceSettings load() {
         try {
             Files.createDirectories(FILE.getParent());

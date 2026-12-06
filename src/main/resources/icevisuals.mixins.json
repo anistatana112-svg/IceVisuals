@@ -12,7 +12,10 @@
     "OffhandMixin",
     "FullGammaMixin",
     "MotionBlurMixin",
-    "MusicChatMixin"
+    "MusicChatMixin",
+    "BodyGlowMixin",
+    "BodyGlowColorMixin",
+    "CustomSoundMixin"
   ],
   "injectors": {
     "defaultRequire": 0

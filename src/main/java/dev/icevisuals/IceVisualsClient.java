@@ -34,6 +34,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         PlusAccess.init();
         CosmeticWorldRenderer.init();
         TrailEffect.init();
+        WorldParticles.init();
         updates = new UpdateChecker();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommandManager.literal("icevisuals")
@@ -58,6 +59,8 @@ public final class IceVisualsClient implements ClientModInitializer {
             CombatEffects.tick(client,settings);
             BurstEffects.tick(client,settings);
             FallPreview.tick(client,settings);
+            WorldParticles.tick(client,settings);
+            CustomSounds.tick(settings);
             DiscordPresence.tick(settings,client.player!=null);
 
         });
@@ -114,6 +117,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         UtilityModules.render(ctx,mc,settings);
         NewVisuals.render(ctx,mc,settings);
         FallPreview.render(ctx,mc,settings);
+        NearHud.render(ctx,mc,settings);
         KeybindHud.render(ctx,mc,settings);
         if (settings.watermark) {
             String clock = LocalTime.now().format(CLOCK);
