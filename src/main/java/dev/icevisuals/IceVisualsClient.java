@@ -57,6 +57,7 @@ public final class IceVisualsClient implements ClientModInitializer {
             TrailEffect.tick(client,settings);
             CombatEffects.tick(client,settings);
             BurstEffects.tick(client,settings);
+            FallPreview.tick(client,settings);
             DiscordPresence.tick(settings,client.player!=null);
 
         });
@@ -112,6 +113,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         BurstEffects.render(ctx,mc,settings);
         UtilityModules.render(ctx,mc,settings);
         NewVisuals.render(ctx,mc,settings);
+        FallPreview.render(ctx,mc,settings);
         KeybindHud.render(ctx,mc,settings);
         if (settings.watermark) {
             String clock = LocalTime.now().format(CLOCK);

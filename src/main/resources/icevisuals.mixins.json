@@ -11,7 +11,8 @@
     "FireOverlayMixin",
     "OffhandMixin",
     "FullGammaMixin",
-    "MotionBlurMixin"
+    "MotionBlurMixin",
+    "MusicChatMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -13,6 +13,7 @@ public final class IceSettings {
     public boolean watermark = true;
  public boolean communityEnabled=false;
  public boolean fullGamma=false;
+ public boolean fallPreview=false;
  public boolean motionBlur=false; public int motionBlurStrength=45;
  public boolean autoAnalysis=false,chunkOptimizer=false; public int targetFps=60;
  public boolean keybindHud=true; public java.util.Map<String,Integer> binds=new java.util.HashMap<>();

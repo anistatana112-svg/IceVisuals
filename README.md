@@ -6,7 +6,7 @@
 
 Клиентский визуальный мод для Minecraft Java в стиле Neon Ice.
 
-![Version](https://img.shields.io/badge/Release-v1.1.0-54d8ed?style=flat-square)
+![Version](https://img.shields.io/badge/Release-v1.1.7-54d8ed?style=flat-square)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11-54d8ed?style=flat-square)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-54d8ed?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21-54d8ed?style=flat-square)
@@ -29,11 +29,13 @@ IceVisuals объединяет визуальные эффекты, настр�
 | Визуал | Custom Sky, Custom Weather, Snow, Autumn Mode, Full Gamma, Crosshair Editor |
 | Эффекты | Damage Numbers, Hit Particles, Critical Effect, Kill Effect, Totem Effect, Trails / Echo, Motion Blur |
 | Интерфейс | HUD Editor, FakeName, Small Offhand, No Fire, Hand Animations |
-| Игровые помощники | Trajectories, Block Overlay, Hitbox Helpers, PvP-сейв, Damager Helper, Mace Helper |
+| Игровые помощники | Trajectories, Block Overlay, Hitbox Helpers, PvP-сейв, Damager Helper, Mace Helper, FallSense |
 | Производительность | Optimization, Memory Manager, Chunk Optimizer, автоанализ ПК |
 | Интеграции | Discord RPC, IceVisuals Community, Keybind Manager, Configs, проверка обновлений |
 
 Компактное меню с категориями слева показывает голову Minecraft-скина, ник и статус Free или Plus внизу. Motion Blur смешивает последовательные кадры мира; интенсивность регулируется от 0 до 100% в настройках модуля. HUD можно перемещать и масштабировать. Для модулей доступны настройки и назначение клавиш. Профили позволяют сохранять выбранные параметры.
+
+**FallSense** показывает прогноз вертикального падения под игроком или впереди от края, ожидаемый урон и остаток HP. Серверные правила могут менять результат. **Music HUD** показывает обложку из медиасеанса Windows, время и полосу трека; откройте чат (T) или настройки модуля для паузы, переключения и перемотки. Поиск обложки в iTunes включается отдельно; перемотка доступна только если её поддерживает плеер.
 
 ## Free и Plus
 
