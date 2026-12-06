@@ -109,7 +109,8 @@ public final class CustomSounds {
         if(index==null||!ready(index))return false;
         float volume=s.soundVolumes[index]/100f*m.options.getSoundVolume(SoundCategory.MASTER);
         if(sound.getCategory()!=SoundCategory.MASTER)volume*=m.options.getSoundVolume(sound.getCategory());
-        volume*=Math.min(1,Math.max(0,sound.getVolume()));
+        // Some vanilla sound instances resolve their underlying sample only after this hook.
+        try{float gain=sound.getVolume();if(Float.isFinite(gain))volume*=Math.min(1,Math.max(0,gain));}catch(RuntimeException unresolved){/* use the configured local volume */}
         // Do not turn distant world effects into loud unattenuated UI sounds.
         if(!sound.isRelative()&&sound.getAttenuationType()==SoundInstance.AttenuationType.LINEAR){
             double dx=sound.getX()-m.player.getX(),dy=sound.getY()-m.player.getEyeY(),dz=sound.getZ()-m.player.getZ();
@@ -121,9 +122,9 @@ public final class CustomSounds {
     private static boolean play(int index,float volume){
         Audio a=mapping.clips.get(index);if(a==null)return false;
         if(volume<=0)return true;
-        if(!AudioSystem.isLineSupported(new DataLine.Info(SourceDataLine.class,a.format)))return false;
+        try{if(!AudioSystem.isLineSupported(new DataLine.Info(SourceDataLine.class,a.format)))return false;}catch(RuntimeException unsupported){return false;}
         try{PLAY.execute(()->{
-            if(!IceVisualsClient.modulesEnabled())return;
+            if(!IceVisualsClient.modulesEnabled()||(!IceVisualsClient.settings.customSounds&&MinecraftClient.getInstance().currentScreen==null))return;
             byte[] data=a.data.clone();float gain=Math.max(0,Math.min(1,volume));
             for(int i=0;i+1<data.length;i+=2){short sample=(short)((data[i]&255)|(data[i+1]<<8));int value=Math.round(sample*gain);data[i]=(byte)value;data[i+1]=(byte)(value>>8);}
             try(SourceDataLine line=AudioSystem.getSourceDataLine(a.format)){

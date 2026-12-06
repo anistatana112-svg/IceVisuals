@@ -6,7 +6,7 @@
 
 Клиентский визуальный мод для Minecraft Java в стиле Neon Ice.
 
-![Version](https://img.shields.io/badge/Release-v1.1.8-54d8ed?style=flat-square)
+![Version](https://img.shields.io/badge/Release-v1.1.9-54d8ed?style=flat-square)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11-54d8ed?style=flat-square)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-54d8ed?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21-54d8ed?style=flat-square)
@@ -37,7 +37,7 @@ IceVisuals объединяет визуальные эффекты, настр�
 
 **FallSense** показывает прогноз вертикального падения под игроком или впереди от края, ожидаемый урон и остаток HP. Серверные правила могут менять результат. **Music HUD** показывает обложку из медиасеанса Windows, время и полосу трека; откройте чат (T) или настройки модуля для паузы, переключения и перемотки. Поиск обложки в iTunes включается отдельно; перемотка доступна только если её поддерживает плеер.
 
-### v1.1.8
+### v1.1.9
 - **Custom Sounds:** в настройках откройте папку звуков, поместите короткие MP3/WAV (до 12 секунд) с именами hit, totem, disorientation, dust, trap, plast. Громкость и предпрослушивание настраиваются отдельно. В events.properties для нестандартных серверных эффектов укажите точные ID звуков через запятую. Без файла и назначения сохраняется обычный звук Minecraft.
 - **Body Glow:** локальный цветной контур видимых персонажей, цвет, дальность и свой персонаж в F5.
 - **World Particles:** звёзды с кометами, кольца, спирали, лучи, регулировка количества, цвета и турбулентности; частицы рисуются в мире.

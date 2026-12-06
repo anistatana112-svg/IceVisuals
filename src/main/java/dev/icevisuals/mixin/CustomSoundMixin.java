@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class CustomSoundMixin {
     @Inject(method="play(Lnet/minecraft/client/sound/SoundInstance;)Lnet/minecraft/client/sound/SoundSystem$PlayResult;",at=@At("HEAD"),cancellable=true)
     private void ice$replace(SoundInstance sound,CallbackInfoReturnable<SoundSystem.PlayResult> cir){
-        if(CustomSounds.replace(sound))cir.setReturnValue(SoundSystem.PlayResult.STARTED);
+        try{if(CustomSounds.replace(sound))cir.setReturnValue(SoundSystem.PlayResult.STARTED);}catch(RuntimeException error){/* Leave normal Minecraft playback available. */}
     }
 }
