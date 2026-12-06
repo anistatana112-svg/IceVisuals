@@ -10,13 +10,14 @@ import com.google.gson.*;
 import java.util.*;
 import java.io.*;
 final class CosmeticWorldRenderer {
- private record Face(float[] points,int color){}
- private record Instance(List<Face> mesh,Matrix4f transform){}
+ record Face(float[] points,int color){}
+ record Instance(List<Face> mesh,Matrix4f transform){}
  private static volatile List<Instance> frame=List.of();
  private static final List<List<Face>> HEADS=new ArrayList<>(),LEFT=new ArrayList<>(),RIGHT=new ArrayList<>();
  private static BufferAllocator allocator;
  private static VertexConsumerProvider.Immediate buffers;
  static void init(){
+ ShoulderPets.init();
  for(int i=0;i<3;i++){var mesh=new ArrayList<Face>();headMesh(mesh,new Matrix4f(),i);HEADS.add(List.copyOf(mesh));}
  for(int i=0;i<5;i++){var l=new ArrayList<Face>();var r=new ArrayList<Face>();styledWing(l,new Matrix4f(),-1,i);mirror(l,r);LEFT.add(List.copyOf(l));RIGHT.add(List.copyOf(r));}
 
@@ -24,8 +25,9 @@ final class CosmeticWorldRenderer {
  var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;
  if(!IceVisualsClient.modulesEnabled()||m.player==null||m.world==null||s==null){frame=List.of();return;}
  float t=ctx.tickCounter().getTickProgress(false);var cam=ctx.camera().getCameraPos();var faces=new ArrayList<Instance>();
- for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showCrown=p==m.player?PlusAccess.active()&&s.cosmeticCrown:remote!=null&&remote.crown(),showWings=p==m.player?PlusAccess.active()&&s.cosmeticWings:remote!=null&&remote.wings();if(!showCrown&&!showWings)continue;var pos=p.getLerpedPos(t);
+ for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showCrown=p==m.player?PlusAccess.active()&&s.cosmeticCrown:remote!=null&&remote.crown(),showWings=p==m.player?PlusAccess.active()&&s.cosmeticWings:remote!=null&&remote.wings();int pet=p==m.player?(PlusAccess.active()?s.shoulderPet:-1):remote!=null&&remote.badge()>=0?remote.pet():-1;if(!showCrown&&!showWings&&pet<0)continue;var pos=p.getLerpedPos(t);
  var root=new Matrix4f().translation((float)(pos.x-cam.x),(float)(pos.y-cam.y),(float)(pos.z-cam.z));
+ if(pet>=0){var shoulder=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.20f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(.34f,0,0).scale(.49f);ShoulderPets.append(faces,shoulder,pet,p,t);}
  if(showCrown){
   var head=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())+.02f,0).rotateY((float)Math.toRadians(-p.getHeadYaw())).rotateX((float)Math.toRadians(p.getPitch(t)));
   faces.add(new Instance(HEADS.get(p==m.player?Math.floorMod(s.headStyle,3):0),head));
@@ -50,7 +52,7 @@ final class CosmeticWorldRenderer {
  net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(m->{frame=List.of();if(allocator!=null)allocator.close();for(var id:PREVIEWS.values())m.getTextureManager().destroyTexture(id);PREVIEWS.clear();});
  }
  private static final RenderLayer SOLID=RenderLayer.of("icevisuals_crystal_mesh",RenderSetup.builder(net.minecraft.client.gl.RenderPipelines.DEBUG_QUADS).build());
- private static void quad(List<Face> out,Matrix4f m,int color,float[]... p){float[] a=new float[12];int j=0;for(float[] q:p){var v=m.transformPosition(new Vector3f(q[0],q[1],q[2]));a[j++]=v.x;a[j++]=v.y;a[j++]=v.z;}out.add(new Face(a,color));}
+ static void quad(List<Face> out,Matrix4f m,int color,float[]... p){float[] a=new float[12];int j=0;for(float[] q:p){var v=m.transformPosition(new Vector3f(q[0],q[1],q[2]));a[j++]=v.x;a[j++]=v.y;a[j++]=v.z;}out.add(new Face(a,color));}
  private static void mirror(List<Face> source,List<Face> target){
   for(var face:source){
    float[] points=new float[12];
@@ -80,14 +82,18 @@ final class CosmeticWorldRenderer {
  for(int i=0;i<7;i++){float k=i/6f;crystal(out,m,side*(.04f+k*.33f),.08f+k*.16f,-.04f-k*.12f,side*(.62f-k*.14f),.65f-k*1.12f,-.16f-k*.12f,.075f,0xFF9CFFFF,0xFF00A8E8);}
  for(int i=0;i<5;i++){float k=i/4f;crystal(out,m,side*(.12f+k*.28f),-.02f,-.13f,side*(.39f-k*.10f),-.34f-k*.28f,-.18f,.055f,0xFF73D7F4,0xFF23558E);}
  }
- private record PreviewKey(int angle,boolean head,int style){}
+ private record PreviewKey(int angle,int kind,int style){}
  private record Span(int x,int y,int end,int color){}
  private static final int PREVIEW_SCALE=48,EXTENT=PREVIEW_SCALE*3+4,SIDE=EXTENT*2+1;
  // Limit the higher-resolution preview cache to 32 textures.
  private static final Map<PreviewKey,Identifier> PREVIEWS=new LinkedHashMap<>(32,.75f,true);
  static void preview(net.minecraft.client.gui.DrawContext c,int x,int y,float scale,float angle,boolean head,int style){
+  previewKind(c,x,y,scale,angle,head?0:1,style);
+ }
+ static void petPreview(net.minecraft.client.gui.DrawContext c,int x,int y,float scale,float angle,int style){previewKind(c,x,y,scale,angle,2,style);}
+ private static void previewKind(net.minecraft.client.gui.DrawContext c,int x,int y,float scale,float angle,int kind,int style){
   int step=Math.floorMod(Math.round(angle*24/(float)(2*Math.PI)),24);
-  var key=new PreviewKey(step,head,Math.floorMod(style,head?3:5));
+  var key=new PreviewKey(step,kind,Math.floorMod(style,kind==0?3:kind==1?5:4));
   var id=PREVIEWS.get(key);
   if(id==null){
    if(PREVIEWS.size()>=32){
@@ -96,11 +102,11 @@ final class CosmeticWorldRenderer {
     it.remove();
    }
    var pixels=new net.minecraft.client.texture.NativeImage(SIDE,SIDE,true);
-   for(var span:buildPreview(PREVIEW_SCALE,step*(float)(2*Math.PI/24),head,key.style)){
+   for(var span:buildPreview(PREVIEW_SCALE,step*(float)(2*Math.PI/24),kind,key.style)){
     int yy=span.y+EXTENT;if(yy<0||yy>=SIDE)continue;
     for(int xx=Math.max(-EXTENT,span.x);xx<Math.min(EXTENT+1,span.end);xx++)pixels.setColorArgb(xx+EXTENT,yy,span.color);
    }
-   id=Identifier.of("icevisuals","preview/"+(head?"head":"wing")+"_"+key.style+"_"+step);
+   id=Identifier.of("icevisuals","preview/"+(kind==0?"head":kind==1?"wing":"pet")+"_"+key.style+"_"+step);
    MinecraftClient.getInstance().getTextureManager().registerTexture(id,new net.minecraft.client.texture.NativeImageBackedTexture(()->"IceVisuals cosmetic preview",pixels));
    PREVIEWS.put(key,id);
   }
@@ -113,15 +119,16 @@ final class CosmeticWorldRenderer {
   else if(style==1){for(int i=0;i<32;i++){float a=i*(float)Math.PI/16,b=(i+1)*(float)Math.PI/16;quad(faces,m,0xFF00E5FF,v(.35f*(float)Math.cos(a),.42f,.35f*(float)Math.sin(a)),v(.35f*(float)Math.cos(b),.42f,.35f*(float)Math.sin(b)),v(.29f*(float)Math.cos(b),.42f,.29f*(float)Math.sin(b)),v(.29f*(float)Math.cos(a),.42f,.29f*(float)Math.sin(a)));}}
   else for(int side:new int[]{-1,1})crystal(faces,m,side*.23f,.18f,0,side*.13f,.36f,-.08f,.09f,0xFF9CFFFF,0xFF00A8E8);
  }
- private static void appendMesh(List<Face> out,List<Face> mesh,Matrix4f transform){
+ static void appendMesh(List<Face> out,List<Face> mesh,Matrix4f transform){
   for(var f:mesh)quad(out,transform,f.color,
    v(f.points[0],f.points[1],f.points[2]),v(f.points[3],f.points[4],f.points[5]),
    v(f.points[6],f.points[7],f.points[8]),v(f.points[9],f.points[10],f.points[11]));
  }
- private static List<Span> buildPreview(float scale,float angle,boolean head,int style){
+ private static List<Span> buildPreview(float scale,float angle,int kind,int style){
  int x=0,y=0;var spans=new ArrayList<Span>();
  var faces=new ArrayList<Face>();var m=new Matrix4f().rotateY(angle).rotateX(.12f);
- if(head)appendMesh(faces,HEADS.get(style),m);
+ if(kind==0)appendMesh(faces,HEADS.get(style),m);
+ else if(kind==2)ShoulderPets.previewMesh(faces,m,style);
  else{
   appendMesh(faces,LEFT.get(style),new Matrix4f(m).translate(-.13f,0,0).rotateY(-.2f));
   appendMesh(faces,RIGHT.get(style),new Matrix4f(m).translate(.13f,0,0).rotateY(.2f));

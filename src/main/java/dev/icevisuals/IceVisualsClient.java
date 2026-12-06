@@ -55,6 +55,7 @@ public final class IceVisualsClient implements ClientModInitializer {
             OptimizationProfile.tick(client,settings);
             PcAnalysis.tick(client,settings);
             CommunityClient.tick(client,settings);
+            ShoulderPets.tick(client);
             KeybindHud.tick(client,settings);
             TrailEffect.tick(client,settings);
             CombatEffects.tick(client,settings);

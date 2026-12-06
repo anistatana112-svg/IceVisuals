@@ -24,7 +24,7 @@ public final class IceSettings {
  public boolean keybindHud=true; public java.util.Map<String,Integer> binds=new java.util.HashMap<>();
  public boolean handAnimations=false,trails=false; public int handStyle=0,trailDensity=2;
  public int plusTheme=0,plusBadge=0;
- public boolean cosmeticCrown=false,cosmeticWings=false; public int wingStyle=0,headStyle=0;
+ public boolean cosmeticCrown=false,cosmeticWings=false; public int wingStyle=0,headStyle=0,shoulderPet=-1;
  public boolean smallOffhand=false,noFire=false; public float offhandScale=.85f,mainHandScale=.85f;
  public java.util.Map<String,Float> scales=new java.util.HashMap<>();
  public boolean killEffect=false,totemEffect=false; public int totemStyle=0,killStyle=0;
@@ -42,7 +42,7 @@ public final class IceSettings {
     public String nickname="IcePlayer";
     public boolean updateNotifications = true;
 
-    static IceSettings normalize(IceSettings saved) { if(saved.binds==null)saved.binds=new java.util.HashMap<>(); if(saved.positions==null)saved.positions=new java.util.HashMap<>(); if(saved.scales==null)saved.scales=new java.util.HashMap<>(); if(saved.binds.containsKey("Small Offhand")){saved.binds.putIfAbsent("Small Hand",saved.binds.remove("Small Offhand"));} saved.binds.entrySet().removeIf(e->e.getKey()==null||e.getValue()==null||e.getValue()<32||e.getValue()>348); saved.handStyle=Math.floorMod(saved.handStyle,3); saved.trailDensity=Math.max(1,Math.min(4,saved.trailDensity)); saved.particleLife=Math.max(50,Math.min(3000,saved.particleLife)); saved.particleSize=Math.max(1,Math.min(12,saved.particleSize)); saved.offhandScale=Float.isFinite(saved.offhandScale)&&saved.offhandScale>=.65f?Math.min(1f,saved.offhandScale):.85f;
+    static IceSettings normalize(IceSettings saved) { if(saved.shoulderPet < -1 || saved.shoulderPet > 3)saved.shoulderPet=-1; if(saved.binds==null)saved.binds=new java.util.HashMap<>(); if(saved.positions==null)saved.positions=new java.util.HashMap<>(); if(saved.scales==null)saved.scales=new java.util.HashMap<>(); if(saved.binds.containsKey("Small Offhand")){saved.binds.putIfAbsent("Small Hand",saved.binds.remove("Small Offhand"));} saved.binds.entrySet().removeIf(e->e.getKey()==null||e.getValue()==null||e.getValue()<32||e.getValue()>348); saved.handStyle=Math.floorMod(saved.handStyle,3); saved.trailDensity=Math.max(1,Math.min(4,saved.trailDensity)); saved.particleLife=Math.max(50,Math.min(3000,saved.particleLife)); saved.particleSize=Math.max(1,Math.min(12,saved.particleSize)); saved.offhandScale=Float.isFinite(saved.offhandScale)&&saved.offhandScale>=.65f?Math.min(1f,saved.offhandScale):.85f;
  saved.mainHandScale=Float.isFinite(saved.mainHandScale)?Math.max(.65f,Math.min(1f,saved.mainHandScale)):.85f;
  if(saved.soundVolumes==null||saved.soundVolumes.length!=6)saved.soundVolumes=new int[]{65,80,75,75,75,75};
  for(int i=0;i<6;i++)saved.soundVolumes[i]=Math.max(0,Math.min(100,saved.soundVolumes[i]));

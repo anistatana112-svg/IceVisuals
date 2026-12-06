@@ -11,10 +11,10 @@ final class CosmeticsScreen extends Screen {
  private int category,offset,lastMouse;
  private float rotation;
  private boolean rotating,was=true;
- private static final String[][] ITEMS={{"Crystal Crown","Neon Halo","Ice Horns"},{"Crystal Wings","Dragon Wings","Cyber Wings","Phoenix Wings","Angel Wings"},{},{}};
+ private static final String[][] ITEMS={{"Crystal Crown","Neon Halo","Ice Horns"},{"Crystal Wings","Dragon Wings","Cyber Wings","Phoenix Wings","Angel Wings"},{},ShoulderPets.NAMES};
  private static final String[] C={"Головные уборы","Крылья","Плащи","Аксессуары"};
  CosmeticsScreen(Screen parent){super(Text.literal("Косметика"));this.parent=parent;}
- private boolean equipped(IceSettings s,int i){return category==0?s.cosmeticCrown&&Math.floorMod(s.headStyle,3)==i:s.cosmeticWings&&Math.floorMod(s.wingStyle,5)==i;}
+ private boolean equipped(IceSettings s,int i){return category==0?s.cosmeticCrown&&Math.floorMod(s.headStyle,3)==i:category==1?s.cosmeticWings&&Math.floorMod(s.wingStyle,5)==i:category==3&&s.shoulderPet==i;}
  @Override public void render(DrawContext c,int mx,int my,float delta){
   if(!PlusAccess.active()){client.setScreen(new PlusScreen(parent));return;}
   boolean down=GLFW.glfwGetMouseButton(client.getWindow().getHandle(),0)==1,click=down&&!was;was=down;
@@ -24,7 +24,7 @@ final class CosmeticsScreen extends Screen {
   ProfilePreview.draw(c,client,x+12,y+10,24);
   c.drawText(textRenderer,"Гардероб",x+44,y+10,IceUi.TEXT,false);
   c.drawText(textRenderer,"ICEVISUALS PLUS",x+44,y+23,IceUi.accent(),false);
-  if(IceUi.button(c,textRenderer,"Сбросить",x+w-158,y+13,76,20,mx,my,click,false)){s.cosmeticCrown=false;s.cosmeticWings=false;s.save();}
+  if(IceUi.button(c,textRenderer,"Сбросить",x+w-158,y+13,76,20,mx,my,click,false)){s.cosmeticCrown=false;s.cosmeticWings=false;s.shoulderPet=-1;s.save();}
   if(IceUi.button(c,textRenderer,"Назад",x+w-76,y+13,64,20,mx,my,click,false)){close();return;}
   c.fill(x+12,y+40,x+w-12,y+41,IceUi.LINE);
   int tw=(w-24)/4;
@@ -43,10 +43,10 @@ final class CosmeticsScreen extends Screen {
     int i=offset*cols+j,xx=cx+9+j%cols*(cw+6),yy=top+26+j/cols*68;boolean eq=equipped(s,i);
     FrostShape.round(c,xx,yy,cw,62,6,eq?0xFF2C485A:IceUi.PANEL);
     c.enableScissor(xx+2,yy+2,xx+cw-2,yy+34);
-    try{CosmeticWorldRenderer.preview(c,xx+cw/2,yy+23,category==0?25:14,.45f,category==0,i);}finally{c.disableScissor();}
+    try{if(category==3)CosmeticWorldRenderer.petPreview(c,xx+cw/2,yy+32,25,.35f,i);else CosmeticWorldRenderer.preview(c,xx+cw/2,yy+23,category==0?25:14,.45f,category==0,i);}finally{c.disableScissor();}
     IceUi.center(c,textRenderer,ITEMS[category][i],xx,yy+35,cw,12,IceUi.TEXT);
     if(IceUi.button(c,textRenderer,eq?"Надето • снять":"Надеть",xx+4,yy+47,cw-8,13,mx,my,click&&my<top+ph-5,eq)){
-     if(category==0){s.headStyle=i;s.cosmeticCrown=!eq;}else{s.wingStyle=i;s.cosmeticWings=!eq;}s.save();
+     if(category==0){s.headStyle=i;s.cosmeticCrown=!eq;}else if(category==1){s.wingStyle=i;s.cosmeticWings=!eq;}else if(category==3){s.shoulderPet=eq?-1:i;}s.save();
     }
    }
   }finally{c.disableScissor();}
@@ -65,9 +65,10 @@ final class CosmeticsScreen extends Screen {
    int headY=py+Math.max(9,(bottom-py-2*scale)/2);
    if(s.cosmeticCrown)CosmeticWorldRenderer.preview(c,center,headY+scale/5,scale*.8f,(float)Math.toRadians(rotation),true,s.headStyle);
    if(s.cosmeticWings)CosmeticWorldRenderer.preview(c,center,headY+scale,scale*.8f,(float)Math.toRadians(rotation),false,s.wingStyle);
+   if(s.shoulderPet>=0&&s.shoulderPet<4)CosmeticWorldRenderer.petPreview(c,center+Math.round((float)Math.cos(Math.toRadians(rotation))*.34f*scale),headY+Math.round(scale*.50f),scale*.49f,(float)Math.toRadians(rotation),s.shoulderPet);
   }finally{c.disableScissor();}
   IceUi.center(c,textRenderer,ProfilePreview.name(client),px+3,bottom+3,previewW-6,13,IceUi.TEXT);
-  IceUi.center(c,textRenderer,((s.cosmeticCrown?1:0)+(s.cosmeticWings?1:0))+" / 2  •  надето",px+3,bottom+16,previewW-6,13,IceUi.accent());
+  IceUi.center(c,textRenderer,((s.cosmeticCrown?1:0)+(s.cosmeticWings?1:0)+(s.shoulderPet>=0?1:0))+" / 3  •  надето",px+3,bottom+16,previewW-6,13,IceUi.accent());
  }
  @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){offset=Math.max(0,Math.min(Math.max(0,ITEMS[category].length-1),offset-(int)Math.signum(vertical)));return true;}
  @Override public void close(){client.setScreen(parent);}

@@ -28,7 +28,7 @@ jobs:
       - name: Verify protected release contents
         run: |
           set -euo pipefail
-          file=build/protected/IceVisuals-Free-1.1.9.jar
+          file=build/protected/IceVisuals-Free-1.2.0.jar
           jar tf "$file" > /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/IceVisualsClient.class' /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/mixin/TabMixin.class' /tmp/icevisuals-protected.txt
@@ -51,30 +51,27 @@ jobs:
           sha256sum "$file"
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-Free-1.1.9-Fabric-1.21.11
-          path: build/protected/IceVisuals-Free-1.1.9.jar
+          name: IceVisuals-Free-1.2.0-Fabric-1.21.11
+          path: build/protected/IceVisuals-Free-1.2.0.jar
           if-no-files-found: error
-      - name: Publish protected Free v1.1.9
+      - name: Publish protected Free v1.2.0
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=free-v1.1.9
-          file=build/protected/IceVisuals-Free-1.1.9.jar
-          notes="Minecraft 1.21.11 / Fabric / Java 21. Kill Effect: сосулька и сугроб. Totem Effect: снежные частицы вокруг игрока. Inventory HUD: 27 ячеек, опциональный хотбар, перемещение и масштаб. Community: подтверждение Plus, отдельные значки Plus/Free и отсутствие сообщений об ошибках в чате. Вход сохраняется между запусками Minecraft."
+          tag=free-v1.2.0
+          file=build/protected/IceVisuals-Free-1.2.0.jar
+          notes="Minecraft 1.21.11 / Fabric / Java 21. IceVisuals Plus: четыре оригинальных 3D-питомца на плече (Йети, Эльф, Снеговик и Дед Мороз). Гардероб → Аксессуары, предпросмотр, сохранение выбора. Анимация шагов и рук при движении, спокойная поза при остановке."
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" "$file" --target "${GITHUB_SHA}" --title "IceVisuals Free v1.1.9" --notes "$notes" --latest
+            gh release create "$tag" "$file" --target "${GITHUB_SHA}" --title "IceVisuals Free v1.2.0" --notes "$notes" --latest
           else
             previous=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$tag" --jq .object.sha)
-            if [ "$previous" = "2f4c6c83991544f0d95cbef70c84f764a31ae7df" ]; then
-              gh release upload "$tag" "$file" --clobber
-              gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/$tag" -f sha="${GITHUB_SHA}" -F force=true >/dev/null
-              gh release edit "$tag" --title "IceVisuals Free v1.1.9" --notes "$notes"
-            elif [ "$previous" != "${GITHUB_SHA}" ]; then
-              echo "Unexpected existing release tag; refusing to publish mismatched build" >&2
+            if [ "$previous" != "${GITHUB_SHA}" ]; then
+              echo "Existing release points to another commit; refusing to overwrite" >&2
               exit 1
             fi
+            gh release upload "$tag" "$file" --clobber
           fi
           gh release edit "$tag" --prerelease=false --latest
           gh release view "$tag" --json tagName,isPrerelease,assets
