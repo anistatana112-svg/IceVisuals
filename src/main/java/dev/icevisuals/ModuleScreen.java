@@ -106,10 +106,10 @@ final class ModuleScreen extends Screen {
  if(selected==9){if(btn(c,"Размер: "+s.crosshairSize,x+12,y+116,120,mx,my,click)){s.crosshairSize=s.crosshairSize%12+1;s.save();}if(btn(c,"Зазор: "+s.crosshairGap,x+12,y+140,120,mx,my,click)){s.crosshairGap=(s.crosshairGap+1)%10;s.save();}}
  if(selected==4){
   if(btn(c,"Обложки iTunes: "+(s.catalogArtwork?"вкл":"выкл"),x+122,y+90,145,mx,my,click)){s.catalogArtwork=!s.catalogArtwork;s.save();}
-  int px=x+12,py=y+116;
-  if(w>=MusicHud.WIDTH+24 && h>=256){MusicHud.render(c,client,px,py,mx,my);if(click)MusicHud.click(mx,my,px,py);}
-  else {MediaStatus.poll();IceUi.label(c,textRenderer,"Откройте чат для управления",px,py,w-24,IceUi.TEXT);}
-  IceUi.label(c,textRenderer,"T — управление в игре",px,py+91,w-24,IceUi.MUTED);
+  int px=x+12,musicY=y+116;
+  if(w>=MusicHud.WIDTH+24 && h>=256){MusicHud.render(c,client,px,musicY,mx,my);if(click)MusicHud.click(mx,my,px,musicY);}
+  else {MediaStatus.poll();IceUi.label(c,textRenderer,"Откройте чат для управления",px,musicY,w-24,IceUi.TEXT);}
+  IceUi.label(c,textRenderer,"T — управление в игре",px,musicY+91,w-24,IceUi.MUTED);
  }
  if(selected==37){IceUi.label(c,textRenderer,"Прогноз вертикального падения",x+12,y+120,w-24,IceUi.TEXT);IceUi.label(c,textRenderer,"Учёт HP, эффектов и зачарований",x+12,y+134,w-24,IceUi.MUTED);}
  if(btn(c,binding?"Нажмите клавишу":"Клавиша: "+KeybindHud.name(s.binds.get(N[selected])),x+12,y+h-50,Math.min(180,w-85),mx,my,click)){binding=true;held.clear();for(int k=32;k<=GLFW.GLFW_KEY_LAST;k++)if(GLFW.glfwGetKey(client.getWindow().getHandle(),k)==GLFW.GLFW_PRESS)held.add(k);}if(btn(c,"Сброс",x+Math.min(198,w-73),y+h-50,65,mx,my,click)){s.binds.remove(N[selected]);s.save();binding=false;}if(btn(c,"К модулям",x+12,y+h-25,100,mx,my,click))selected=-1;return;}
