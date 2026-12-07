@@ -12,6 +12,8 @@ public partial class MainWindow : Window
     sealed record Preferences(int Ram=4096,string ClientId="",bool English=false);
     Preferences prefs=new();
     Player? player;
+    IceAccount.Profile? iceProfile;
+    bool accountBusy;
     CancellationTokenSource? operation;
     Process? gameProcess;
     string latest="",installed="";
@@ -24,7 +26,7 @@ public partial class MainWindow : Window
         eng=prefs.English;ClientId.Text=prefs.ClientId;LocalPath.Text=Installer.Game;
         foreach(ComboBoxItem i in Ram.Items)if(i.Tag?.ToString()==prefs.Ram.ToString())Ram.SelectedItem=i;
         installed=preview?"":Installer.Installed();if(preview)latest="1.2.9";UpdateText();
-        if(!preview)Loaded+=async(_,_)=>await Refresh();
+        if(!preview){LoadSkin();Loaded+=async(_,_)=>{await RestoreIce();await Refresh();};}
         Closing+=(_,e)=>{if(operation!=null){if(MessageBox.Show(T("Отменить текущую операцию и закрыть лаунчер?","Cancel the current operation and close?"),"IceVisuals",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){e.Cancel=true;return;}operation.Cancel();}};
     }
     string T(string ru,string en)=>eng?en:ru;
@@ -34,15 +36,15 @@ public partial class MainWindow : Window
     void UpdateText()
     {
         LanguageButton.Content=eng?"EN":"RU";MenuLabel.Text=T("МЕНЮ","MENU");HomeNav.Content=T("⌂   Главная","⌂   Home");InstallNav.Content=T("▣   Установки","▣   Installations");SkinNav.Content=T("◉   Скины","◉   Skins");SettingsNav.Content=T("⚙   Настройки","⚙   Settings");Website.Content=T("↗   Сайт IceVisuals","↗   IceVisuals website");
-        ProfileName.Text=player?.Session.Username??T("Войти в Microsoft","Sign in to Microsoft");ProfileHint.Text=T("Профиль игрока","Player profile");
+        ProfileName.Text=iceProfile?.Nick??T("Войти в IceVisuals","Sign in to IceVisuals");ProfileHint.Text=iceProfile==null?T("Аккаунт сайта","Website account"):(iceProfile.PlusExpires>DateTimeOffset.UtcNow.ToUnixTimeSeconds()?"❄ PLUS":"FREE");
         Season.Text=T("  /  ЗИМНИЙ СЕЗОН","  /  WINTER SEASON");Hero.Text=T("Зимний мир ждёт","Winter awaits");Subtitle.Text=T("Твои визуалы. Твоя игра. Открой Minecraft по-новому.","Your visuals. Your game. Experience Minecraft anew.");
         Play.Content=T("▶   Играть","▶   Play");Cancel.Content=T("Отмена","Cancel");ProgressText.Text=T("Готов к запуску","Ready to launch");
         NewsHead.Text=T("НОВОСТИ","NEWS");NewsDesc.Text=T("Встречай игроков и открывай новые визуалы.","Meet players and discover new visuals.");NewsLink.Content=T("Подробнее →","Learn more →");
         UpdateHead.Text=T("ОБНОВЛЕНИЯ","UPDATES");UpdateDesc.Text=T("Мод обновляется перед запуском.","The mod updates before launch.");ReleaseLink.Content=T("Все обновления →","All updates →");
         WinterHead.Text=T("ЗИМНИЙ СЕЗОН","WINTER SEASON");WinterTitle.Text=T("Снежная косметика","Winter cosmetics");WinterDesc.Text=T("Питомцы, шапки и ледяные эффекты.","Pets, hats and icy effects.");WinterLink.Content=T("Открыть Plus →","Explore Plus →");
         InstHeader.Text=T("Установки","Installations");InstDesc.Text=T("Управление отдельным игровым профилем.","Manage your isolated game profile.");Repair.Content=T("Установить / проверить","Install / repair");OpenFolder.Content=T("Папка игры","Game folder");Official.Content=T("Официальный лаунчер","Official launcher");InstInfo.Text=T("Minecraft и Java загружаются с официальных источников. Мод и Fabric API проверяются перед установкой.","Minecraft and Java use official downloads. The mod and Fabric API are verified before installation.");
-        SkinHeader.Text=T("Скины","Skins");SkinInfo.Text=T("Войдите в Microsoft для просмотра профиля Minecraft.","Sign in to Microsoft to view your Minecraft profile.");SkinPlayer.Text=player?.Session.Username??T("Профиль не подключён","Profile not connected");SkinLogin.Content=T("Войти в Microsoft","Sign in to Microsoft");ChangeSkin.Content=T("Изменить скин","Change skin");
-        SettingsHeader.Text=T("Настройки","Settings");SettingsDesc.Text=T("Настройте запуск и авторизацию.","Configure launch and authentication.");RamLabel.Text=T("Оперативная память","Memory");AuthHeader.Text=T("Прямой запуск Microsoft","Microsoft direct launch");AuthInfo.Text=T("Для независимого запуска требуется одобренный Microsoft/Minecraft Application Client ID проекта. Если его нет, можно использовать официальный Minecraft Launcher.","Independent launch needs this project's approved Microsoft/Minecraft Application Client ID. Otherwise, use the official Minecraft Launcher.");Save.Content=T("Сохранить","Save");SignOut.Content=T("Выйти из Microsoft","Sign out of Microsoft");SettingsNote.Text=T("Пароли и игровые токены не сохраняются на диске.","Passwords and game tokens are not stored on disk.");Footer.Text=T("Minecraft Java Edition • Неофициальный лаунчер","Minecraft Java Edition • Unofficial launcher");
+        SkinHeader.Text=T("Скины","Skins");SkinInfo.Text=T("Загрузите PNG 64×64. Скин будет виден пользователям IceVisuals Community с обновлённым модом.","Upload a 64×64 PNG. The skin is visible to updated IceVisuals Community clients.");SkinPlayer.Text=iceProfile?.Nick??T("Профиль не подключён","Profile not connected");SkinLogin.Content=T("Войти в IceVisuals","Sign in to IceVisuals");ChangeSkin.Content=T("Загрузить PNG","Upload PNG");ResetSkin.Content=T("Сбросить скин","Reset skin");IceSignOut.Content=T("Выйти из IceVisuals","Sign out of IceVisuals");
+        SettingsHeader.Text=T("Настройки","Settings");SettingsDesc.Text=T("Настройте запуск и авторизацию.","Configure launch and authentication.");RamLabel.Text=T("Оперативная память","Memory");AuthHeader.Text=T("Прямой запуск Microsoft","Microsoft direct launch");AuthInfo.Text=T("Для независимого запуска требуется одобренный Microsoft/Minecraft Application Client ID проекта. Если его нет, можно использовать официальный Minecraft Launcher.","Independent launch needs this project's approved Microsoft/Minecraft Application Client ID. Otherwise, use the official Minecraft Launcher.");Save.Content=T("Сохранить","Save");SignOut.Content=T("Выйти из Microsoft","Sign out of Microsoft");SettingsNote.Text=T("Пароли не сохраняются. Сессия IceVisuals хранится в конфигурации игрового профиля.","Passwords are not saved. The IceVisuals session is stored in the game profile.");Footer.Text=T("Minecraft Java Edition • Неофициальный лаунчер","Minecraft Java Edition • Unofficial launcher");
         VersionText();
     }
     void VersionText()
@@ -96,10 +98,8 @@ public partial class MainWindow : Window
             Open(url);
             MessageBox.Show(T("В браузере Microsoft введите код: ","Enter this code in Microsoft: ")+code+T("\nПодтвердите только собственный запрос. Затем вернитесь в лаунчер.","\nConfirm only your own request, then return to the launcher."),"IceVisuals • Microsoft",MessageBoxButton.OK,MessageBoxImage.Information);
         },ct);
-        ProfileName.Text=player.Session.Username;SkinPlayer.Text=player.Session.Username;
-        if(!string.IsNullOrWhiteSpace(player.Skin))try{
-            var img=new BitmapImage();img.BeginInit();img.UriSource=new Uri(player.Skin);img.EndInit();SkinImage.Source=img;
-        }catch{}
+        UpdateText();
+        LoadSkin();
         ProgressText.Text=T("Вход выполнен: ","Signed in: ")+player.Session.Username;
     }
     async Task InstallOfficial(CancellationToken ct)
@@ -123,13 +123,30 @@ public partial class MainWindow : Window
     }
     async void RepairClick(object sender,RoutedEventArgs e)=>await Run(async ct=>{SavePrefs();var p=await Installer.Prepare(Reporter(),ct);latest=p.Version;Report(T("IceVisuals и Fabric готовы. Minecraft скачивается при первом запуске.","IceVisuals and Fabric ready. Minecraft downloads on first launch."),100);});
     async void OfficialClick(object sender,RoutedEventArgs e)=>await Run(InstallOfficial);
+    async Task RestoreIce(){
+        try{iceProfile=await IceAccount.Restore();}catch{}UpdateText();
+    }
     async void ProfileClick(object sender,RoutedEventArgs e)
     {
-        if(player!=null&&player.Expires>DateTimeOffset.UtcNow){Page(SkinPage);return;}
-        if(!Guid.TryParse(ClientId.Text.Trim(),out _)){Page(SettingsPage);MessageBox.Show(T("Для прямого входа укажите одобренный Client ID проекта. Пока доступен официальный способ запуска.","Set the approved project Client ID for direct sign-in. Official launcher mode is available."),"IceVisuals");return;}
-        await Run(Authenticate);
+        if(accountBusy)return;
+        if(iceProfile!=null){Page(SkinPage);return;}
+        var dialog=new Window{Owner=this,Title="IceVisuals • Account",Width=410,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=new SolidColorBrush(Color.FromRgb(15,32,52)),FontFamily=FontFamily};
+        var panel=new StackPanel{Margin=new Thickness(24)};
+        panel.Children.Add(new TextBlock{Text=T("Войти в IceVisuals","Sign in to IceVisuals"),FontSize=23,FontWeight=FontWeights.Bold});
+        panel.Children.Add(new TextBlock{Text=T("Используйте ник и пароль от сайта IceVisuals.","Use your IceVisuals website username and password."),Margin=new Thickness(0,8,0,16)});
+        panel.Children.Add(new TextBlock{Text=T("Ник","Username")});var nick=new TextBox{Margin=new Thickness(0,5,0,12)};panel.Children.Add(nick);
+        panel.Children.Add(new TextBlock{Text=T("Пароль","Password")});var pass=new PasswordBox{Margin=new Thickness(0,5,0,16),MinHeight=44,Padding=new Thickness(12),Background=new SolidColorBrush(Color.FromRgb(23,44,66)),Foreground=Brushes.White,BorderBrush=new SolidColorBrush(Color.FromRgb(69,101,128))};panel.Children.Add(pass);
+        var enter=new Button{Content=T("Войти","Sign in"),IsDefault=true,Background=new SolidColorBrush(Color.FromRgb(40,85,115))};panel.Children.Add(enter);
+        enter.Click+=(_,_)=>{if(nick.Text.Trim().Length>0&&pass.Password.Length>0)dialog.DialogResult=true;};
+        dialog.Content=panel;
+        if(dialog.ShowDialog()!=true){pass.Clear();return;}
+        accountBusy=true;ProfileButton.IsEnabled=SkinLogin.IsEnabled=false;
+        try{iceProfile=await IceAccount.Login(nick.Text.Trim(),pass.Password);UpdateText();}
+        catch(Exception ex){MessageBox.Show(ex.Message,"IceVisuals");}
+        finally{pass.Clear();accountBusy=false;ProfileButton.IsEnabled=SkinLogin.IsEnabled=true;}
     }
-    void SignOutClick(object sender,RoutedEventArgs e){player=null;SkinImage.Source=new BitmapImage(new Uri("pack://application:,,,/Assets/logo.png"));UpdateText();}
+    void IceSignOutClick(object sender,RoutedEventArgs e){if(accountBusy)return;IceAccount.Clear();iceProfile=null;UpdateText();}
+    void SignOutClick(object sender,RoutedEventArgs e){player=null;LoadSkin();UpdateText();}
     void SaveClick(object sender,RoutedEventArgs e)
     {
         if(ClientId.Text.Trim()!=""&&!Guid.TryParse(ClientId.Text.Trim(),out _)){MessageBox.Show(T("Некорректный Client ID.","Invalid Client ID."),"IceVisuals");return;}
@@ -144,6 +161,22 @@ public partial class MainWindow : Window
     void WebsiteClick(object sender,RoutedEventArgs e)=>Open("https://icevisualss.pages.dev/");
     void AccountClick(object sender,RoutedEventArgs e)=>Open("https://icevisualss.pages.dev/account");
     void ReleasesClick(object sender,RoutedEventArgs e)=>Open("https://github.com/anistatana112-svg/IceVisuals/releases");
-    void ChangeSkinClick(object sender,RoutedEventArgs e)=>Open("https://www.minecraft.net/msaprofile/mygames/editskin");
+    void LoadSkin(){
+        try{var bytes=File.ReadAllBytes(IceAccount.SkinFile);if(bytes.Length==16384){var bitmap=BitmapSource.Create(64,64,96,96,PixelFormats.Bgra32,null,bytes,256);SkinImage.Source=bitmap;return;}}catch{}
+        SkinImage.Source=new BitmapImage(new Uri("pack://application:,,,/Assets/logo.png"));
+    }
+    void ChangeSkinClick(object sender,RoutedEventArgs e){
+        var dlg=new Microsoft.Win32.OpenFileDialog{Filter="Minecraft PNG (*.png)|*.png",CheckFileExists=true};
+        if(dlg.ShowDialog(this)!=true)return;
+        try{
+            if(new FileInfo(dlg.FileName).Length>1024*1024)throw new InvalidDataException("PNG > 1 MB");
+            using var input=File.OpenRead(dlg.FileName);
+            var decoder=new PngBitmapDecoder(input,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
+            var frame=decoder.Frames[0];if(frame.PixelWidth!=64||frame.PixelHeight!=64)throw new InvalidDataException(T("Нужен PNG 64×64.","A 64×64 PNG is required."));
+            var image=new FormatConvertedBitmap(frame,PixelFormats.Bgra32,null,0);var bytes=new byte[16384];image.CopyPixels(bytes,256,0);
+            Installer.Atomic(IceAccount.SkinFile,bytes);LoadSkin();
+        }catch(Exception ex){MessageBox.Show(ex.Message,"IceVisuals");}
+    }
+    void ResetSkinClick(object sender,RoutedEventArgs e){try{Installer.Atomic(IceAccount.SkinFile,Array.Empty<byte>());LoadSkin();}catch(Exception ex){MessageBox.Show(ex.Message,"IceVisuals");}}
     void FolderClick(object sender,RoutedEventArgs e){Directory.CreateDirectory(Installer.Game);Open(Installer.Game);}
 }

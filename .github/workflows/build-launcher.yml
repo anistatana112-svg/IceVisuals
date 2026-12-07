@@ -36,7 +36,7 @@ jobs:
           "$hash  IceVisuals-Launcher.exe" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-Launcher-2.0.1-Windows
+          name: IceVisuals-Launcher-2.0.2-Windows
           path: |
             launcher/native/dist/IceVisuals-Launcher.exe
             launcher/native/dist/IceVisuals-Launcher-preview.png
@@ -49,9 +49,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag='launcher-v2.0.1'
+          $tag='launcher-v2.0.2'
           gh release view $tag *> $null
           if($LASTEXITCODE -ne 0){
-            gh release create $tag dist/IceVisuals-Launcher.exe dist/IceVisuals-Launcher-preview.png dist/IceVisuals-Launcher-settings.png dist/SHA256SUMS.txt --target $env:GITHUB_SHA --title 'IceVisuals Launcher 2.0.1 — Frost UI' --notes 'Обновлённый ледяной интерфейс: тёмные скруглённые списки, поля ввода, кнопки, выделение выбранных значений, единые карточки и индикатор загрузки. Исправлена читаемость списка оперативной памяти и версии. Установка и авторизация не изменены.' --latest=false
+            gh release create $tag dist/IceVisuals-Launcher.exe dist/IceVisuals-Launcher-preview.png dist/IceVisuals-Launcher-settings.png dist/SHA256SUMS.txt --target $env:GITHUB_SHA --title 'IceVisuals Launcher 2.0.2 — Connected Profiles' --notes 'Скруглённые логотипы, вход в аккаунт сайта IceVisuals без повторного кода в игре, загрузка локального PNG 64×64 и синхронизация с обновлённым модом Community. Microsoft-вход для лицензии Minecraft остаётся отдельным.' --latest=false
             if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
           } else {throw 'Release already exists; use a new version.'}

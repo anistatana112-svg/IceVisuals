@@ -8,12 +8,12 @@
    <Border Background="#D70E2035" BorderBrush="#42627D" BorderThickness="1" CornerRadius="13" Padding="12,9">
     <DockPanel LastChildFill="False">
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-      <Border CornerRadius="8" Width="46" Height="46" ClipToBounds="True" Margin="0,0,12,0"><Border.Background><ImageBrush ImageSource="Assets/logo.png"/></Border.Background></Border>
-      <StackPanel VerticalAlignment="Center"><TextBlock Text="ICEVISUALS" FontSize="21" FontWeight="Bold"/><TextBlock Text="L A U N C H E R   •   2.0.1" Foreground="#91D5F8" FontSize="10"/></StackPanel>
+      <Border CornerRadius="10" Width="46" Height="46" ClipToBounds="True" Margin="0,0,12,0"><Border.Background><ImageBrush ImageSource="Assets/logo.png"/></Border.Background></Border>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="ICEVISUALS" FontSize="21" FontWeight="Bold"/><TextBlock Text="L A U N C H E R   •   2.0.2" Foreground="#91D5F8" FontSize="10"/></StackPanel>
      </StackPanel>
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
       <Button x:Name="LanguageButton" Content="RU" Click="ToggleLanguage" Background="#1C344E" Margin="0,0,10,0"/>
-      <Button x:Name="ProfileButton" Click="ProfileClick" Margin="0,0,10,0" Background="#1D344B" Padding="12,7"><StackPanel Orientation="Horizontal"><Border Width="32" Height="32" CornerRadius="5" Margin="0,0,10,0"><Border.Background><ImageBrush ImageSource="Assets/logo.png"/></Border.Background></Border><StackPanel><TextBlock x:Name="ProfileName" Text="Войти в Microsoft" FontWeight="SemiBold" FontSize="13"/><TextBlock x:Name="ProfileHint" Text="Профиль игрока" Foreground="{StaticResource Muted}" FontSize="11"/></StackPanel></StackPanel></Button>
+      <Button x:Name="ProfileButton" Click="ProfileClick" Margin="0,0,10,0" Background="#1D344B" Padding="12,7"><StackPanel Orientation="Horizontal"><Border Width="32" Height="32" CornerRadius="8" Margin="0,0,10,0"><Border.Background><ImageBrush ImageSource="Assets/logo.png"/></Border.Background></Border><StackPanel><TextBlock x:Name="ProfileName" Text="Войти в IceVisuals" FontWeight="SemiBold" FontSize="13"/><TextBlock x:Name="ProfileHint" Text="Аккаунт сайта" Foreground="{StaticResource Muted}" FontSize="11"/></StackPanel></StackPanel></Button>
       <Button x:Name="Gear" Content="⚙" Click="SettingsClick" FontSize="19" Padding="13,7"/>
      </StackPanel>
     </DockPanel>
@@ -66,7 +66,7 @@
      </Grid>
      <Border x:Name="InstallPage" Visibility="Collapsed" Background="#E6102034" CornerRadius="13" BorderBrush="#4B6F8A" BorderThickness="1" Padding="28">
       <StackPanel><TextBlock x:Name="InstHeader" Text="Установки" FontSize="31" FontWeight="Bold"/><TextBlock x:Name="InstDesc" Text="Управление отдельным игровым профилем." Foreground="{StaticResource Muted}" Margin="0,6,0,25"/>
-       <Border Background="{StaticResource CardFill}" BorderBrush="{StaticResource Outline}" BorderThickness="1" CornerRadius="14" Padding="16"><DockPanel><Image Source="Assets/logo.png" Width="60" Height="60" Margin="0,0,15,0"/><StackPanel><TextBlock Text="IceVisuals • Minecraft 1.21.11" FontSize="20" FontWeight="SemiBold"/><TextBlock x:Name="InstalledVersion" Text="Не установлен" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/><TextBlock x:Name="LocalPath" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/></StackPanel></DockPanel></Border>
+       <Border Background="{StaticResource CardFill}" BorderBrush="{StaticResource Outline}" BorderThickness="1" CornerRadius="14" Padding="16"><DockPanel><Border Width="60" Height="60" CornerRadius="12" Margin="0,0,15,0" BorderBrush="#597E9C" BorderThickness="1"><Border.Background><ImageBrush ImageSource="Assets/logo.png" Stretch="UniformToFill"/></Border.Background></Border><StackPanel><TextBlock Text="IceVisuals • Minecraft 1.21.11" FontSize="20" FontWeight="SemiBold"/><TextBlock x:Name="InstalledVersion" Text="Не установлен" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/><TextBlock x:Name="LocalPath" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/></StackPanel></DockPanel></Border>
        <StackPanel Orientation="Horizontal" Margin="0,20,0,0"><Button x:Name="Repair" Content="Установить / проверить" Click="RepairClick" Background="#9AE7FF" Foreground="#0C2B3E" FontWeight="SemiBold"/><Button x:Name="OpenFolder" Content="Папка игры" Margin="12,0,0,0" Click="FolderClick"/><Button x:Name="Official" Content="Через официальный лаунчер" Margin="12,0,0,0" Click="OfficialClick"/></StackPanel>
        <TextBlock x:Name="InstInfo" Text="Minecraft и Java загружаются с официальных источников. Мод и Fabric API проверяются перед установкой." Foreground="{StaticResource Muted}" Margin="0,20,0,0"/>
       </StackPanel>
@@ -75,7 +75,7 @@
       <StackPanel><TextBlock x:Name="SkinHeader" Text="Скины" FontSize="31" FontWeight="Bold"/><TextBlock x:Name="SkinInfo" Text="Войдите в Microsoft для просмотра профиля Minecraft." Foreground="{StaticResource Muted}" Margin="0,6,0,22"/>
        <Border Width="180" Height="180" CornerRadius="14" HorizontalAlignment="Left" Background="{StaticResource CardFill}" BorderBrush="{StaticResource Outline}" BorderThickness="1" Padding="14"><Image x:Name="SkinImage" Source="Assets/logo.png" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/></Border>
        <TextBlock x:Name="SkinPlayer" Text="Профиль не подключён" FontSize="18" FontWeight="SemiBold" Margin="0,15,0,15"/>
-       <StackPanel Orientation="Horizontal"><Button x:Name="SkinLogin" Content="Войти в Microsoft" Click="ProfileClick"/><Button x:Name="ChangeSkin" Content="Изменить скин" Margin="12,0,0,0" Click="ChangeSkinClick"/></StackPanel>
+       <StackPanel Orientation="Horizontal"><Button x:Name="SkinLogin" Content="Войти в IceVisuals" Click="ProfileClick"/><Button x:Name="ChangeSkin" Content="Загрузить PNG" Margin="12,0,0,0" Click="ChangeSkinClick"/><Button x:Name="ResetSkin" Content="Сбросить скин" Margin="12,0,0,0" Click="ResetSkinClick"/></StackPanel>
       </StackPanel>
      </Border>
      <Border x:Name="SettingsPage" Visibility="Collapsed" Background="#E6102034" CornerRadius="13" BorderBrush="#4B6F8A" BorderThickness="1" Padding="28">
@@ -83,13 +83,13 @@
        <Border Style="{StaticResource SettingsCard}"><StackPanel><TextBlock x:Name="RamLabel" Text="Оперативная память" FontSize="15" FontWeight="SemiBold"/><ComboBox x:Name="Ram" Width="200" HorizontalAlignment="Left" Margin="0,9,0,0" SelectedIndex="2"><ComboBoxItem Content="2 ГБ" Tag="2048"/><ComboBoxItem Content="3 ГБ" Tag="3072"/><ComboBoxItem Content="4 ГБ" Tag="4096"/><ComboBoxItem Content="6 ГБ" Tag="6144"/><ComboBoxItem Content="8 ГБ" Tag="8192"/><ComboBoxItem Content="12 ГБ" Tag="12288"/><ComboBoxItem Content="16 ГБ" Tag="16384"/></ComboBox></StackPanel></Border>
        <Border Style="{StaticResource SettingsCard}"><StackPanel><TextBlock x:Name="AuthHeader" Text="Прямой запуск Microsoft" FontSize="15" FontWeight="SemiBold"/><TextBlock x:Name="AuthInfo" Text="Для независимого запуска требуется одобренный Microsoft/Minecraft Application Client ID проекта. Если его нет, можно использовать официальный Minecraft Launcher." Foreground="{StaticResource Muted}" Margin="0,5,0,10"/>
        <TextBox x:Name="ClientId" MaxWidth="490" HorizontalAlignment="Stretch" ToolTip="Application (client) ID — не пароль"/>
-       <StackPanel Orientation="Horizontal" Margin="0,15,0,0"><Button x:Name="Save" Content="Сохранить" Click="SaveClick" Background="#9AE7FF" Foreground="#0C2B3E"/><Button x:Name="SignOut" Content="Выйти из Microsoft" Click="SignOutClick" Margin="12,0,0,0"/></StackPanel></StackPanel></Border>
+       <StackPanel Orientation="Horizontal" Margin="0,15,0,0"><Button x:Name="Save" Content="Сохранить" Click="SaveClick" Background="#9AE7FF" Foreground="#0C2B3E"/><Button x:Name="SignOut" Content="Выйти из Microsoft" Click="SignOutClick" Margin="12,0,0,0"/><Button x:Name="IceSignOut" Content="Выйти из IceVisuals" Margin="12,0,0,0" Click="IceSignOutClick"/></StackPanel></StackPanel></Border>
        <TextBlock x:Name="SettingsNote" Text="Пароли и игровые токены не сохраняются на диске." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,3,0,0"/>
       </StackPanel></ScrollViewer>
      </Border>
     </Grid>
    </Grid>
-   <DockPanel Grid.Row="4" LastChildFill="False"><TextBlock Text="❄  ICEVISUALS  •  v2.0.1" Foreground="#B7D9EF" FontSize="11" DockPanel.Dock="Left" VerticalAlignment="Center"/><TextBlock x:Name="Footer" Text="Minecraft Java Edition • Неофициальный лаунчер" Foreground="#B7D9EF" FontSize="11" DockPanel.Dock="Right" VerticalAlignment="Center"/></DockPanel>
+   <DockPanel Grid.Row="4" LastChildFill="False"><TextBlock Text="❄  ICEVISUALS  •  v2.0.2" Foreground="#B7D9EF" FontSize="11" DockPanel.Dock="Left" VerticalAlignment="Center"/><TextBlock x:Name="Footer" Text="Minecraft Java Edition • Неофициальный лаунчер" Foreground="#B7D9EF" FontSize="11" DockPanel.Dock="Right" VerticalAlignment="Center"/></DockPanel>
   </Grid>
  </Grid>
 </Window>

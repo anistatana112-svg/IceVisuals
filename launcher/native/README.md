@@ -1,4 +1,4 @@
-# IceVisuals Launcher 2.0.1 — Neon Ice
+# IceVisuals Launcher 2.0.2 — Neon Ice
 Native Windows WPF, .NET 8 self-contained x64 executable. No PowerShell process at runtime.
 The application icon and UI use the supplied IceVisuals logo. The winter landscape is original voxel-style illustration generated specifically for this launcher.
 
@@ -13,3 +13,5 @@ Game files: %APPDATA%\IceVisualsLauncher\game. Existing worlds and other profile
 Language: RU / EN interface. Skin page uses signed-in Minecraft profile and links to official skin management.
 
 Build: dotnet publish -c Release -r win-x64 --self-contained true. CmlLib.Core 4.1.0 (MIT) is used for Minecraft installation and process construction. See https://github.com/CmlLib/CmlLib.Core. Unsigned portable binary.
+
+IceVisuals website account: use the header login. The launcher shares the device-bound account.session with the mod in the isolated game directory. Microsoft authentication remains separate for licensed Minecraft launch. Local PNG skin: 64×64, classic model; remote synchronization requires updated Community client and verified Minecraft profile.
