@@ -33,7 +33,7 @@ public partial class MainWindow : Window
     void SavePrefs(){prefs=new(Memory,ClientId.Text.Trim(),eng);Installer.Atomic(settingsFile,JsonSerializer.SerializeToUtf8Bytes(prefs));}
     void UpdateText()
     {
-        Language.Content=eng?"EN":"RU";MenuLabel.Text=T("МЕНЮ","MENU");HomeNav.Content=T("⌂   Главная","⌂   Home");InstallNav.Content=T("▣   Установки","▣   Installations");SkinNav.Content=T("◉   Скины","◉   Skins");SettingsNav.Content=T("⚙   Настройки","⚙   Settings");Website.Content=T("↗   Сайт IceVisuals","↗   IceVisuals website");
+        LanguageButton.Content=eng?"EN":"RU";MenuLabel.Text=T("МЕНЮ","MENU");HomeNav.Content=T("⌂   Главная","⌂   Home");InstallNav.Content=T("▣   Установки","▣   Installations");SkinNav.Content=T("◉   Скины","◉   Skins");SettingsNav.Content=T("⚙   Настройки","⚙   Settings");Website.Content=T("↗   Сайт IceVisuals","↗   IceVisuals website");
         ProfileName.Text=player?.Session.Username??T("Войти в Microsoft","Sign in to Microsoft");ProfileHint.Text=T("Профиль игрока","Player profile");
         Season.Text=T("  /  ЗИМНИЙ СЕЗОН","  /  WINTER SEASON");Hero.Text=T("Зимний мир ждёт","Winter awaits");Subtitle.Text=T("Твои визуалы. Твоя игра. Открой Minecraft по-новому.","Your visuals. Your game. Experience Minecraft anew.");
         Play.Content=T("▶   Играть","▶   Play");Cancel.Content=T("Отмена","Cancel");ProgressText.Text=T("Готов к запуску","Ready to launch");
@@ -66,7 +66,7 @@ public partial class MainWindow : Window
     void Busy(bool b)
     {
         Play.IsEnabled=Repair.IsEnabled=Official.IsEnabled=ProfileButton.IsEnabled=SkinLogin.IsEnabled=Save.IsEnabled=SignOut.IsEnabled=Ram.IsEnabled=ClientId.IsEnabled=!b;
-        HomeNav.IsEnabled=InstallNav.IsEnabled=SkinNav.IsEnabled=SettingsNav.IsEnabled=Gear.IsEnabled=Language.IsEnabled=!b;
+        HomeNav.IsEnabled=InstallNav.IsEnabled=SkinNav.IsEnabled=SettingsNav.IsEnabled=Gear.IsEnabled=LanguageButton.IsEnabled=!b;
         Cancel.Visibility=b?Visibility.Visible:Visibility.Collapsed;
         Progress.IsIndeterminate=b;
     }
