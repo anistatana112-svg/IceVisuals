@@ -18,23 +18,26 @@ final class CosmeticWorldRenderer {
  record Instance(List<Face> mesh,Matrix4f transform){}
  private static volatile List<Instance> frame=List.of();
  private static final List<List<Face>> HEADS=new ArrayList<>(),LEFT=new ArrayList<>(),RIGHT=new ArrayList<>();
+ private static List<Face> CAPE=List.of();
  private static BufferAllocator allocator;
  private static VertexConsumerProvider.Immediate buffers;
  static void init(){
  ShoulderPets.init();
- for(int i=0;i<3;i++){var mesh=new ArrayList<Face>();headMesh(mesh,new Matrix4f(),i);HEADS.add(List.copyOf(mesh));}
+ CAPE=HolidayCosmetics.cape();
+ for(int i=0;i<HolidayCosmetics.HEAD_COUNT;i++){var mesh=new ArrayList<Face>();headMesh(mesh,new Matrix4f(),i);HEADS.add(List.copyOf(mesh));}
  for(int i=0;i<5;i++){var l=new ArrayList<Face>();var r=new ArrayList<Face>();styledWing(l,new Matrix4f(),-1,i);mirror(l,r);LEFT.add(List.copyOf(l));RIGHT.add(List.copyOf(r));}
 
  WorldRenderEvents.END_EXTRACTION.register(ctx->{
  var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;
  if(!IceVisualsClient.modulesEnabled()||m.player==null||m.world==null||s==null){frame=List.of();return;}
  float t=ctx.tickCounter().getTickProgress(false);var cam=ctx.camera().getCameraPos();var faces=new ArrayList<Instance>();
- for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showCrown=p==m.player?PlusAccess.active()&&s.cosmeticCrown:remote!=null&&remote.crown(),showWings=p==m.player?PlusAccess.active()&&s.cosmeticWings:remote!=null&&remote.wings();int pet=p==m.player?(PlusAccess.active()?s.shoulderPet:-1):remote!=null&&remote.badge()>=0?remote.pet():-1;if(!showCrown&&!showWings&&pet<0)continue;var pos=p.getLerpedPos(t);
+ for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showCrown=p==m.player?PlusAccess.active()&&s.cosmeticCrown:remote!=null&&remote.crown(),showWings=p==m.player?PlusAccess.active()&&s.cosmeticWings:remote!=null&&remote.wings();int pet=p==m.player?(PlusAccess.active()?s.shoulderPet:-1):remote!=null&&remote.badge()>=0?remote.pet():-1;boolean cape=p==m.player?PlusAccess.active()&&s.portraitCape:remote!=null&&remote.cape();if(!showCrown&&!showWings&&pet<0&&!cape)continue;var pos=p.getLerpedPos(t);
  var root=new Matrix4f().translation((float)(pos.x-cam.x),(float)(pos.y-cam.y),(float)(pos.z-cam.z));
+ if(cape){float motion=(float)Math.min(1,p.getVelocity().horizontalLength()*5);var back=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.23f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.22f).rotateX(.10f+motion*.65f+(float)Math.sin((p.age+t)*.12)*.04f);faces.add(new Instance(CAPE,back));}
  if(pet>=0){var shoulder=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.20f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(.51f,0,0).scale(.40f);ShoulderPets.append(faces,shoulder,pet,p,t);}
  if(showCrown){
   var head=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())+.02f,0).rotateY((float)Math.toRadians(-p.getHeadYaw())).rotateX((float)Math.toRadians(p.getPitch(t)));
-  faces.add(new Instance(HEADS.get(p==m.player?Math.floorMod(s.headStyle,3):remote.headStyle()),head));
+  faces.add(new Instance(HEADS.get(p==m.player?Math.floorMod(s.headStyle,HolidayCosmetics.HEAD_COUNT):remote.headStyle()),head));
  }
  if(showWings){
   var body=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.38f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.17f);
@@ -101,10 +104,11 @@ final class CosmeticWorldRenderer {
  static void preview(net.minecraft.client.gui.DrawContext c,int x,int y,float scale,float angle,boolean head,int style){
   previewKind(c,x,y,scale,angle,head?0:1,style);
  }
+ static void capePreview(net.minecraft.client.gui.DrawContext c,int x,int y,float scale,float angle){previewKind(c,x,y,scale,angle,3,0);}
  static void petPreview(net.minecraft.client.gui.DrawContext c,int x,int y,float scale,float angle,int style){previewKind(c,x,y,scale,angle,2,style);}
  private static void previewKind(net.minecraft.client.gui.DrawContext c,int x,int y,float scale,float angle,int kind,int style){
   int step=Math.floorMod(Math.round(angle*24/(float)(2*Math.PI)),24);
-  var key=new PreviewKey(step,kind,Math.floorMod(style,kind==0?3:kind==1?5:4));
+  var key=new PreviewKey(step,kind,Math.floorMod(style,kind==0?HolidayCosmetics.HEAD_COUNT:kind==1?5:kind==2?4:1));
   var id=PREVIEWS.get(key);
   if(id==null){
    if(PREVIEWS.size()>=32){
@@ -117,7 +121,7 @@ final class CosmeticWorldRenderer {
     int yy=span.y+EXTENT;if(yy<0||yy>=SIDE)continue;
     for(int xx=Math.max(-EXTENT,span.x);xx<Math.min(EXTENT+1,span.end);xx++)pixels.setColorArgb(xx+EXTENT,yy,span.color);
    }
-   id=Identifier.of("icevisuals","preview/"+(kind==0?"head":kind==1?"wing":"pet")+"_"+key.style+"_"+step);
+   id=Identifier.of("icevisuals","preview/"+(kind==0?"head":kind==1?"wing":kind==2?"pet":"cape")+"_"+key.style+"_"+step);
    MinecraftClient.getInstance().getTextureManager().registerTexture(id,new net.minecraft.client.texture.NativeImageBackedTexture(()->"IceVisuals cosmetic preview",pixels));
    PREVIEWS.put(key,id);
   }
@@ -128,6 +132,7 @@ final class CosmeticWorldRenderer {
  private static void headMesh(List<Face> faces,Matrix4f m,int style){
   if(style==0)crownMesh(faces,m);
   else if(style==1){for(int i=0;i<32;i++){float a=i*(float)Math.PI/16,b=(i+1)*(float)Math.PI/16;quad(faces,m,0xFF00E5FF,v(.35f*(float)Math.cos(a),.42f,.35f*(float)Math.sin(a)),v(.35f*(float)Math.cos(b),.42f,.35f*(float)Math.sin(b)),v(.29f*(float)Math.cos(b),.42f,.29f*(float)Math.sin(b)),v(.29f*(float)Math.cos(a),.42f,.29f*(float)Math.sin(a)));}}
+  else if(style>=3)HolidayCosmetics.hat(faces,style);
   else for(int side:new int[]{-1,1})crystal(faces,m,side*.23f,.18f,0,side*.13f,.36f,-.08f,.09f,0xFF9CFFFF,0xFF00A8E8);
  }
  static void appendMesh(List<Face> out,List<Face> mesh,Matrix4f transform){
@@ -140,6 +145,7 @@ final class CosmeticWorldRenderer {
  var faces=new ArrayList<Face>();var m=new Matrix4f().rotateY(angle).rotateX(.12f);
  if(kind==0)appendMesh(faces,HEADS.get(style),m);
  else if(kind==2)ShoulderPets.previewMesh(faces,m,style);
+ else if(kind==3)appendMesh(faces,CAPE,new Matrix4f(m).rotateY((float)Math.PI).translate(0,.47f,0));
  else{
   appendMesh(faces,LEFT.get(style),new Matrix4f(m).translate(-.13f,0,0).rotateY(-.2f));
   appendMesh(faces,RIGHT.get(style),new Matrix4f(m).translate(.13f,0,0).rotateY(.2f));

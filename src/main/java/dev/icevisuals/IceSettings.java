@@ -24,7 +24,7 @@ public final class IceSettings {
  public boolean keybindHud=true; public java.util.Map<String,Integer> binds=new java.util.HashMap<>();
  public boolean handAnimations=false,trails=false; public int handStyle=0,trailDensity=2;
  public int plusTheme=0,plusBadge=0;
- public boolean cosmeticCrown=false,cosmeticWings=false; public int wingStyle=0,headStyle=0,shoulderPet=-1;
+ public boolean cosmeticCrown=false,cosmeticWings=false,portraitCape=false; public int wingStyle=0,headStyle=0,shoulderPet=-1;
  public boolean smallOffhand=false,noFire=false; public float offhandScale=.85f,mainHandScale=.85f;
  public java.util.Map<String,Float> scales=new java.util.HashMap<>();
  public boolean killEffect=false,totemEffect=false; public int totemStyle=0,killStyle=0;

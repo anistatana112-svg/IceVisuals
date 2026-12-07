@@ -6,7 +6,7 @@
 
 Клиентский визуальный мод для Minecraft Java в стиле Neon Ice.
 
-![Version](https://img.shields.io/badge/Release-v1.2.1-54d8ed?style=flat-square)
+![Version](https://img.shields.io/badge/Release-v1.2.2-54d8ed?style=flat-square)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11-54d8ed?style=flat-square)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-54d8ed?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21-54d8ed?style=flat-square)
@@ -36,6 +36,10 @@ IceVisuals объединяет визуальные эффекты, настр�
 Компактное меню с категориями слева показывает голову Minecraft-скина, ник и статус Free или Plus внизу. Motion Blur смешивает последовательные кадры мира; интенсивность регулируется от 0 до 100% в настройках модуля. HUD можно перемещать и масштабировать. Для модулей доступны настройки и назначение клавиш. Профили позволяют сохранять выбранные параметры.
 
 **FallSense** показывает прогноз вертикального падения под игроком или впереди от края, ожидаемый урон и остаток HP. Серверные правила могут менять результат. **Music HUD** показывает обложку из медиасеанса Windows, время и полосу трека; откройте чат (T) или настройки модуля для паузы, переключения и перемотки. Поиск обложки в iTunes можно отключить в настройках Music HUD; перемотка доступна только если её поддерживает плеер.
+
+### v1.2.2
+- Santa Hat, Frost Santa, Elf Hat и Portrait Cape. Community синхронизирует новые предметы и учитывает взаимную видимость игроков.
+- Custom Sounds: PCM через звуковой движок Minecraft, выбор ID недавно услышанных событий; MP3/WAV в config/icevisuals/sounds.
 
 ### v1.2.1
 

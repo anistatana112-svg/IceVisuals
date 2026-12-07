@@ -137,11 +137,11 @@ final class ShoulderPets {
   face(o,shade(c,1.10f),v(a,e,g),v(b,e,g),v(b,e,f),v(a,e,f));face(o,shade(c,.62f),v(a,d,f),v(b,d,f),v(b,d,g),v(a,d,g));
  }
  private static float[] ring(float x,float y,float z,float rx,float ry,float rz,double a,double p){return v(x+rx*(float)(Math.cos(p)*Math.cos(a)),y+ry*(float)Math.sin(p),z+rz*(float)(Math.cos(p)*Math.sin(a)));}
- private static void ellipsoid(List<CosmeticWorldRenderer.Face> o,float x,float y,float z,float rx,float ry,float rz,int c,int n,int rings){
+ static void ellipsoid(List<CosmeticWorldRenderer.Face> o,float x,float y,float z,float rx,float ry,float rz,int c,int n,int rings){
   for(int j=0;j<rings;j++){double p=-Math.PI/2+j*Math.PI/rings,q=-Math.PI/2+(j+1)*Math.PI/rings;for(int i=0;i<n;i++){double a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n,mid=(a+b)/2,lat=(p+q)/2;float light=.82f+.11f*(float)Math.sin(lat)+.10f*(float)Math.sin(mid)+.04f*(float)Math.cos(mid);face(o,shade(c,light),ring(x,y,z,rx,ry,rz,b,p),ring(x,y,z,rx,ry,rz,a,p),ring(x,y,z,rx,ry,rz,a,q),ring(x,y,z,rx,ry,rz,b,q));}}
  }
  private static void cylinder(List<CosmeticWorldRenderer.Face> o,float x,float y,float z,float r,float h,int c,int n){cone(o,x,y,z,0,h,0,r,r,c,n);}
- private static void cone(List<CosmeticWorldRenderer.Face> o,float x,float y,float z,float dx,float dy,float dz,float r,float tip,int c,int n){
+ static void cone(List<CosmeticWorldRenderer.Face> o,float x,float y,float z,float dx,float dy,float dz,float r,float tip,int c,int n){
   var axis=new org.joml.Vector3f(dx,dy,dz).normalize();var u=new org.joml.Vector3f(axis).cross(Math.abs(axis.y)>.9f?new org.joml.Vector3f(1,0,0):new org.joml.Vector3f(0,1,0)).normalize();var w=new org.joml.Vector3f(axis).cross(u).normalize();
   for(int i=0;i<n;i++){double a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;float[] p=conePoint(x,y,z,u,w,r,a),q=conePoint(x,y,z,u,w,r,b),s=conePoint(x+dx,y+dy,z+dz,u,w,tip,b),t=conePoint(x+dx,y+dy,z+dz,u,w,tip,a);int col=shade(c,.88f+.12f*(float)Math.cos((a+b)/2));face(o,col,p,q,s,t);face(o,shade(c,.8f),v(x,y,z),q,p,v(x,y,z));face(o,shade(c,1.03f),v(x+dx,y+dy,z+dz),t,s,v(x+dx,y+dy,z+dz));}
  }

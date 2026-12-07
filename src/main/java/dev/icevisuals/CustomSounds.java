@@ -9,6 +9,11 @@ import javazoom.jl.decoder.*;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.client.sound.Channel;
+import net.minecraft.client.sound.SoundEngine;
+import net.minecraft.client.sound.AudioStream;
+import java.nio.ByteBuffer;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.sound.SoundCategory;
 import org.slf4j.LoggerFactory;
 
@@ -17,14 +22,30 @@ public final class CustomSounds {
     static final String[] KEYS={"hit","totem","disorientation","dust","trap","plast"};
     static final String[] LABELS={"Удар","Тотем","Дезориентация","Явная пыль","Трапка","Пласт"};
     static final Path DIR=FabricLoader.getInstance().getConfigDir().resolve("icevisuals").resolve("sounds");
-    private static final String[] DEFAULT={"minecraft:entity.player.attack.strong,minecraft:entity.player.attack.weak,minecraft:entity.player.attack.crit,minecraft:entity.player.attack.knockback,minecraft:entity.player.attack.sweep","minecraft:item.totem.use","","","",""};
+    private static final String[] DEFAULT={"minecraft:entity.player.attack.strong,minecraft:entity.player.attack.weak,minecraft:entity.player.attack.crit,minecraft:entity.player.attack.knockback,minecraft:entity.player.attack.sweep,minecraft:entity.player.attack.nodamage,minecraft:entity.player.hurt","minecraft:item.totem.use","","","",""};
     private record Audio(byte[] data,AudioFormat format){}
     private record Mapping(Map<String,Integer> events, Map<Integer,Audio> clips){}
     private static volatile Mapping mapping=new Mapping(Map.of(),Map.of());
     private static volatile boolean busy;
     private static volatile long next;
     private static final ExecutorService LOAD=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"IceVisuals-sound-loader");t.setDaemon(true);return t;});
-    private static final ThreadPoolExecutor PLAY=new ThreadPoolExecutor(3,3,10,TimeUnit.SECONDS,new ArrayBlockingQueue<>(4),r->{Thread t=new Thread(r,"IceVisuals-sound");t.setDaemon(true);return t;},new ThreadPoolExecutor.AbortPolicy());
+    private static volatile Channel channel;
+    private static final AtomicInteger activeSounds=new AtomicInteger();
+    private static final ThreadLocal<Boolean> bypass=ThreadLocal.withInitial(()->false);
+    private static final java.util.ArrayDeque<String> RECENT=new java.util.ArrayDeque<>();
+    public static void bind(Channel c){channel=c;}
+    static synchronized List<String> recent(){return List.copyOf(RECENT);}
+    private static synchronized void remember(String id){RECENT.remove(id);RECENT.addFirst(id);while(RECENT.size()>30)RECENT.removeLast();}
+    static void assign(int index,String id){
+        LOAD.execute(()->{try{
+            Files.createDirectories(DIR);Path config=DIR.resolve("events.properties");
+            var p=new Properties();for(int i=0;i<KEYS.length;i++)p.setProperty(KEYS[i],DEFAULT[i]);
+            if(Files.exists(config))try(var in=Files.newBufferedReader(config)){p.load(in);}
+            for(int i=0;i<KEYS.length;i++){var set=new LinkedHashSet<>(Arrays.asList(p.getProperty(KEYS[i],"").split(",")));set.remove("");set.remove(id);if(i==index)set.add(id);p.setProperty(KEYS[i],String.join(",",set));}
+            try(var out=Files.newOutputStream(config)){p.store(out,"Minecraft sound event IDs");}
+            configStamp=-1;
+        }catch(Exception ex){LoggerFactory.getLogger("IceVisuals").warn("Cannot save sound binding",ex);}finally{next=0;reload();}});
+    }
     private static final Map<Integer,String> stamps=new HashMap<>();
     private static final Map<Integer,Audio> cache=new HashMap<>();
     private static long configStamp=-1;
@@ -100,14 +121,16 @@ public final class CustomSounds {
     static boolean ready(int index){return mapping.clips.containsKey(index);}
     static boolean preview(int index){
         var s=IceVisualsClient.settings;
-        return s!=null&&IceVisualsClient.modulesEnabled()&&play(index,s.soundVolumes[index]/100f*MinecraftClient.getInstance().options.getSoundVolume(SoundCategory.MASTER));
+        return s!=null&&IceVisualsClient.modulesEnabled()&&play(index,s.soundVolumes[index]/100f,null);
     }
     public static boolean replace(SoundInstance sound){
         var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;
-        if(s==null||!s.customSounds||!IceVisualsClient.modulesEnabled()||m.player==null||m.world==null)return false;
+        if(bypass.get()||s==null||!IceVisualsClient.modulesEnabled()||m.player==null||m.world==null)return false;
+        remember(sound.getId().toString());
+        if(!s.customSounds)return false;
         Integer index=mapping.events.get(sound.getId().toString());
         if(index==null||!ready(index))return false;
-        float volume=s.soundVolumes[index]/100f*m.options.getSoundVolume(SoundCategory.MASTER);
+        float volume=s.soundVolumes[index]/100f;
         if(sound.getCategory()!=SoundCategory.MASTER)volume*=m.options.getSoundVolume(sound.getCategory());
         // Some vanilla sound instances resolve their underlying sample only after this hook.
         try{float gain=sound.getVolume();if(Float.isFinite(gain))volume*=Math.min(1,Math.max(0,gain));}catch(RuntimeException unresolved){/* use the configured local volume */}
@@ -117,19 +140,42 @@ public final class CustomSounds {
             volume*=Math.max(0,1-(float)Math.sqrt(dx*dx+dy*dy+dz*dz)/16);
         }
         if(sound.isRepeatable())return false;
-        return play(index,volume);
+        return play(index,volume,sound);
     }
-    private static boolean play(int index,float volume){
-        Audio a=mapping.clips.get(index);if(a==null)return false;
+    // Uses Minecraft's current OpenAL device and its sound executor, not a separate Windows mixer.
+    private static boolean play(int index,float volume,SoundInstance original){
+        Audio audio=mapping.clips.get(index);Channel c=channel;
+        if(audio==null||c==null)return false;
         if(volume<=0)return true;
-        try{if(!AudioSystem.isLineSupported(new DataLine.Info(SourceDataLine.class,a.format)))return false;}catch(RuntimeException unsupported){return false;}
-        try{PLAY.execute(()->{
-            if(!IceVisualsClient.modulesEnabled()||(!IceVisualsClient.settings.customSounds&&MinecraftClient.getInstance().currentScreen==null))return;
-            byte[] data=a.data.clone();float gain=Math.max(0,Math.min(1,volume));
-            for(int i=0;i+1<data.length;i+=2){short sample=(short)((data[i]&255)|(data[i+1]<<8));int value=Math.round(sample*gain);data[i]=(byte)value;data[i+1]=(byte)(value>>8);}
-            try(SourceDataLine line=AudioSystem.getSourceDataLine(a.format)){
-                line.open(a.format);line.start();line.write(data,0,data.length);line.drain();
-            }catch(Exception e){LoggerFactory.getLogger("IceVisuals").debug("Custom sound playback failed",e);}
-        });return true;}catch(RejectedExecutionException ignored){return false;}
+        if(activeSounds.incrementAndGet()>4){activeSounds.decrementAndGet();return false;}
+        float gain=Math.max(0,Math.min(1,volume));
+        try{
+            c.createSource(SoundEngine.RunMode.STREAMING).whenComplete((manager,error)->{
+                if(error!=null||manager==null){activeSounds.decrementAndGet();fallback(original,error);return;}
+                try{manager.run(source->{
+                    try{
+                        source.setRelative(true);source.disableAttenuation();source.setVolume(gain);source.setPitch(1);source.setLooping(false);
+                        source.setStream(new PcmStream(audio));source.play();
+                    }catch(Exception e){fallback(original,e);source.stop();}
+                    finally{activeSounds.decrementAndGet();}
+                });}catch(RuntimeException e){activeSounds.decrementAndGet();fallback(original,e);}
+            });return true;
+        }catch(RuntimeException e){activeSounds.decrementAndGet();return false;}
+    }
+    private static void fallback(SoundInstance sound,Throwable error){
+        if(error!=null)LoggerFactory.getLogger("IceVisuals").warn("Custom sound playback failed; restoring original",error);
+        if(sound==null)return;
+        var m=MinecraftClient.getInstance();m.execute(()->{if(m.world==null)return;bypass.set(true);try{m.getSoundManager().play(sound);}finally{bypass.remove();}});
+    }
+    private static final class PcmStream implements AudioStream {
+        private final Audio a;private int position;
+        PcmStream(Audio audio){a=audio;}
+        @Override public AudioFormat getFormat(){return a.format;}
+        @Override public ByteBuffer read(int size){
+            int remaining=Math.min(size,a.data.length-position);remaining-=remaining%a.format.getFrameSize();
+            var out=ByteBuffer.allocateDirect(Math.max(0,remaining));
+            if(remaining>0){out.put(a.data,position,remaining);position+=remaining;}return out.flip();
+        }
+        @Override public void close(){position=a.data.length;}
     }
 }
