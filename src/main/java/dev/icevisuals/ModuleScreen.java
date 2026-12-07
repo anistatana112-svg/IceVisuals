@@ -107,7 +107,8 @@ final class ModuleScreen extends Screen {
   int bw=Math.min(205,w-24);
   if(btn(c,"Основная рука: "+Math.round(s.mainHandScale*100)+"%",x+12,y+116,bw,mx,my,click)){s.mainHandScale=nextHandScale(s.mainHandScale);s.save();}
   if(btn(c,"Вторая рука: "+Math.round(s.offhandScale*100)+"%",x+12,y+140,bw,mx,my,click)){s.offhandScale=nextHandScale(s.offhandScale);s.save();}
-  IceUi.label(c,textRenderer,"Тотем и карта — без масштабирования",x+12,y+168,w-24,IceUi.MUTED);
+  if(btn(c,"Меч: "+Math.round(s.swordScale*100)+"%",x+12,y+164,bw,mx,my,click)){s.swordScale=nextHandScale(s.swordScale);s.save();}
+  IceUi.label(c,textRenderer,"Тотем и карта — без масштабирования",x+12,y+192,w-24,IceUi.MUTED);
  }
  if(selected==38&&btn(c,"Звуки и громкость",x+12,y+116,Math.min(180,w-24),mx,my,click)){client.setScreen(new SoundScreen(this));return;}
  if(selected==39){
@@ -182,7 +183,7 @@ final class ModuleScreen extends Screen {
  IceUi.label(c,textRenderer,hint,x+12,y+h-15,w-36-textRenderer.getWidth(counts),IceUi.MUTED);
  MenuInk.draw(c,textRenderer,counts,x+w-12-textRenderer.getWidth(counts),y+h-15,IceUi.accent(),false);
  }
- private static float nextHandScale(float v){int pct=Math.round(v*100);return (pct>=100?65:pct+5)/100f;}
+ private static float nextHandScale(float v){int pct=Math.round(v*100);return (pct>=100?40:pct+5)/100f;}
  private void drawColors(DrawContext c,int x,int y,int w,int mx,int my,boolean click,boolean glow){
   int[] colors={0xFF82D9F2,0xFFF2D09A,0xFFB7A7FF,0xFFEF718D,0xFF82E99D,0xFFFFFFFF};
   var s=IceVisualsClient.settings;int size=Math.min(24,Math.max(10,(w-20)/6));
