@@ -106,9 +106,10 @@ final class ModuleScreen extends Screen {
  if(selected==24){
   int bw=Math.min(205,w-24);
   if(btn(c,"Основная рука: "+Math.round(s.mainHandScale*100)+"%",x+12,y+116,bw,mx,my,click)){s.mainHandScale=nextHandScale(s.mainHandScale);s.save();}
-  if(btn(c,"Вторая рука: "+Math.round(s.offhandScale*100)+"%",x+12,y+140,bw,mx,my,click)){s.offhandScale=nextHandScale(s.offhandScale);s.save();}
-  if(btn(c,"Меч: "+Math.round(s.swordScale*100)+"%",x+12,y+164,bw,mx,my,click)){s.swordScale=nextHandScale(s.swordScale);s.save();}
-  IceUi.label(c,textRenderer,"Тотем и карта — без масштабирования",x+12,y+192,w-24,IceUi.MUTED);
+  if(btn(c,"Вторая рука: "+Math.round(s.offhandScale*100)+"%",x+12,y+138,bw,mx,my,click)){s.offhandScale=nextHandScale(s.offhandScale);s.save();}
+  if(btn(c,"Меч: "+Math.round(s.swordScale*100)+"%",x+12,y+160,bw,mx,my,click)){s.swordScale=nextHandScale(s.swordScale);s.save();}
+  if(btn(c,"Меч сбоку: "+(s.swordSideAngle==0?"выкл":s.swordSideAngle+"°"),x+12,y+182,bw,mx,my,click)){s.swordSideAngle=switch(s.swordSideAngle){case 0->20;case 20->35;case 35->50;default->0;};s.save();}
+  IceUi.label(c,textRenderer,"Тотем и карта — без масштабирования",x+12,y+208,w-24,IceUi.MUTED);
  }
  if(selected==38&&btn(c,"Звуки и громкость",x+12,y+116,Math.min(180,w-24),mx,my,click)){client.setScreen(new SoundScreen(this));return;}
  if(selected==39){
