@@ -12,6 +12,8 @@ public partial class App : Application
             var window=new MainWindow(test);
             MainWindow=window;
             if(test){
+                IceAccount.VerifySelfTest();
+                System.Threading.Tasks.Task.Run(IceAccount.Probe).GetAwaiter().GetResult();
                 if(window.FindName("Play")==null||window.FindName("SettingsPage")==null||window.Icon==null)throw new System.Exception("Missing launcher controls");
                 if(e.Args.Length>1){
                     var root=(FrameworkElement)window.Content;

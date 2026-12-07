@@ -9,7 +9,7 @@
     <DockPanel LastChildFill="False">
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
       <Border CornerRadius="10" Width="46" Height="46" ClipToBounds="True" Margin="0,0,12,0"><Border.Background><ImageBrush ImageSource="Assets/logo.png"/></Border.Background></Border>
-      <StackPanel VerticalAlignment="Center"><TextBlock Text="ICEVISUALS" FontSize="21" FontWeight="Bold"/><TextBlock Text="L A U N C H E R   •   2.0.2" Foreground="#91D5F8" FontSize="10"/></StackPanel>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="ICEVISUALS" FontSize="21" FontWeight="Bold"/><TextBlock Text="L A U N C H E R   •   2.0.3" Foreground="#91D5F8" FontSize="10"/></StackPanel>
      </StackPanel>
      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
       <Button x:Name="LanguageButton" Content="RU" Click="ToggleLanguage" Background="#1C344E" Margin="0,0,10,0"/>
@@ -89,7 +89,7 @@
      </Border>
     </Grid>
    </Grid>
-   <DockPanel Grid.Row="4" LastChildFill="False"><TextBlock Text="❄  ICEVISUALS  •  v2.0.2" Foreground="#B7D9EF" FontSize="11" DockPanel.Dock="Left" VerticalAlignment="Center"/><TextBlock x:Name="Footer" Text="Minecraft Java Edition • Неофициальный лаунчер" Foreground="#B7D9EF" FontSize="11" DockPanel.Dock="Right" VerticalAlignment="Center"/></DockPanel>
+   <DockPanel Grid.Row="4" LastChildFill="False"><TextBlock Text="❄  ICEVISUALS  •  v2.0.3" Foreground="#B7D9EF" FontSize="11" DockPanel.Dock="Left" VerticalAlignment="Center"/><TextBlock x:Name="Footer" Text="Minecraft Java Edition • Неофициальный лаунчер" Foreground="#B7D9EF" FontSize="11" DockPanel.Dock="Right" VerticalAlignment="Center"/></DockPanel>
   </Grid>
  </Grid>
 </Window>

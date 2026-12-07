@@ -137,13 +137,38 @@ public partial class MainWindow : Window
         panel.Children.Add(new TextBlock{Text=T("Ник","Username")});var nick=new TextBox{Margin=new Thickness(0,5,0,12)};panel.Children.Add(nick);
         panel.Children.Add(new TextBlock{Text=T("Пароль","Password")});var pass=new PasswordBox{Margin=new Thickness(0,5,0,16),MinHeight=44,Padding=new Thickness(12),Background=new SolidColorBrush(Color.FromRgb(23,44,66)),Foreground=Brushes.White,BorderBrush=new SolidColorBrush(Color.FromRgb(69,101,128))};panel.Children.Add(pass);
         var enter=new Button{Content=T("Войти","Sign in"),IsDefault=true,Background=new SolidColorBrush(Color.FromRgb(40,85,115))};panel.Children.Add(enter);
+        bool browser=false;var browserButton=new Button{Content=T("Войти через сайт (резервный способ)","Sign in through website (fallback)"),Margin=new Thickness(0,9,0,0)};panel.Children.Add(browserButton);browserButton.Click+=(_,_)=>{browser=true;dialog.DialogResult=true;};
         enter.Click+=(_,_)=>{if(nick.Text.Trim().Length>0&&pass.Password.Length>0)dialog.DialogResult=true;};
         dialog.Content=panel;
         if(dialog.ShowDialog()!=true){pass.Clear();return;}
         accountBusy=true;ProfileButton.IsEnabled=SkinLogin.IsEnabled=false;
-        try{iceProfile=await IceAccount.Login(nick.Text.Trim(),pass.Password);UpdateText();}
+        try{
+            if(browser){pass.Clear();BrowserLogin();}
+            else{iceProfile=await IceAccount.Login(nick.Text.Trim(),pass.Password);UpdateText();}
+        }
+        catch(System.Net.Http.HttpRequestException ex)when(ex.StatusCode==null){
+            pass.Clear();
+            string message=T("Не удалось установить защищённое соединение с icevisualss.pages.dev. Проверка сертификатов не отключена. Открыть безопасный вход через сайт?\n\n","Could not establish a secure connection to icevisualss.pages.dev. Certificate validation is enabled. Open secure website sign-in?\n\n")+IceAccount.NetworkDetails(ex);
+            if(MessageBox.Show(message,"IceVisuals",MessageBoxButton.YesNo,MessageBoxImage.Warning)==MessageBoxResult.Yes)BrowserLogin();
+        }
+        catch(TaskCanceledException){pass.Clear();if(MessageBox.Show(T("Сайт не ответил. Открыть вход через сайт?","The site timed out. Open website sign-in?"),"IceVisuals",MessageBoxButton.YesNo)==MessageBoxResult.Yes)BrowserLogin();}
         catch(Exception ex){MessageBox.Show(ex.Message,"IceVisuals");}
         finally{pass.Clear();accountBusy=false;ProfileButton.IsEnabled=SkinLogin.IsEnabled=true;}
+    }
+    void BrowserLogin(){
+        try{
+            var request=IceAccount.NewBrowserRequest();
+            var dlg=new Window{Owner=this,Title="IceVisuals • HTTPS",Width=500,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=new SolidColorBrush(Color.FromRgb(15,32,52)),FontFamily=FontFamily};
+            var panel=new StackPanel{Margin=new Thickness(24)};
+            panel.Children.Add(new TextBlock{Text=T("Вход через сайт","Website sign-in"),FontSize=23,FontWeight=FontWeights.Bold});
+            panel.Children.Add(new TextBlock{Text=T("Открой сайт, подтверди свой запрос и скопируй код. Вставь его сюда — в Minecraft повторять вход не нужно.","Open the site, approve your request and copy the code. Paste it here; no repeat sign-in inside Minecraft."),Margin=new Thickness(0,8,0,12)});
+            panel.Children.Add(new TextBlock{Text=T("Запрос: ","Request: ")+request.Challenge[..12]+" • "+T("Устройство: ","Device: ")+request.Hwid[..12],Margin=new Thickness(0,0,0,12)});
+            var open=new Button{Content=T("Открыть официальный сайт","Open official website"),Margin=new Thickness(0,0,0,12)};panel.Children.Add(open);open.Click+=(_,_)=>Open(request.Url);
+            var code=new TextBox{MaxLength=2048,Margin=new Thickness(0,0,0,12)};panel.Children.Add(code);
+            var submit=new Button{Content=T("Подтвердить код","Confirm code"),IsDefault=true};panel.Children.Add(submit);
+            submit.Click+=(_,_)=>{try{iceProfile=IceAccount.AcceptBrowser(code.Text,request);code.Clear();dlg.DialogResult=true;}catch(Exception ex){MessageBox.Show(ex.Message,"IceVisuals");}};
+            dlg.Content=panel;dlg.ShowDialog();code.Clear();UpdateText();
+        }catch(Exception ex){MessageBox.Show(ex.Message,"IceVisuals");}
     }
     void IceSignOutClick(object sender,RoutedEventArgs e){if(accountBusy)return;IceAccount.Clear();iceProfile=null;UpdateText();}
     void SignOutClick(object sender,RoutedEventArgs e){player=null;LoadSkin();UpdateText();}

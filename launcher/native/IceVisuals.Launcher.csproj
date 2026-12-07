@@ -3,10 +3,10 @@
     <OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
     <AssemblyName>IceVisuals-Launcher</AssemblyName><RootNamespace>IceVisuals.Launcher</RootNamespace>
-    <Version>2.0.2</Version><AssemblyTitle>IceVisuals Launcher</AssemblyTitle><Product>IceVisuals Launcher</Product><Company>IceVisuals</Company>
+    <Version>2.0.3</Version><AssemblyTitle>IceVisuals Launcher</AssemblyTitle><Product>IceVisuals Launcher</Product><Company>IceVisuals</Company>
     <ApplicationIcon>Assets/ice.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier><SelfContained>true</SelfContained><PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract><EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
-  <ItemGroup><Resource Include="Assets/logo.png;Assets/winter.jpg;Assets/ice.ico" /><PackageReference Include="CmlLib.Core" Version="4.1.0"/></ItemGroup>
+  <ItemGroup><Resource Include="Assets/logo.png;Assets/winter.jpg;Assets/ice.ico;Assets/auth-public-key.txt" /><PackageReference Include="CmlLib.Core" Version="4.1.0"/><PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0"/></ItemGroup>
 </Project>
