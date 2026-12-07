@@ -27,14 +27,18 @@ public final class GameRecorder {
     private static volatile String status="F9 — начать запись";
     private static volatile long noticeUntil;
     private static boolean down;
+    private static long lastPrimary;
     private static final class Session {
         final long start=System.nanoTime();
         final int rate,mode;
         final RecordingPacer pacer;
         long firstStamp,lastStamp;
-        volatile long pendingSince;
-        volatile int pending,frames,captured;
-        volatile boolean stopping;
+        final CaptureGate gate=new CaptureGate();
+        volatile int frames,captured;
+        boolean fallback;
+        long lastFallbackRequest;
+        String reason="Запись остановлена";
+        String failure="";
         AviRecording video;
         Path partial,target;
         int width,height;
@@ -43,11 +47,12 @@ public final class GameRecorder {
         Session(int mode,int gameFps){this.mode=mode;rate=RecordingPacer.rate(mode,gameFps);pacer=new RecordingPacer(rate);}
     }
     private GameRecorder(){}
-    static boolean recording(){Session s=current;return s!=null&&!s.stopping;}
-    static String status(){Session s=current;return s!=null&&!s.stopping?"REC  "+elapsed(s)+" • "+fps(s)+" FPS":s!=null?"Сохранение видео…":status;}
+    static boolean recording(){Session s=current;return s!=null&&!s.gate.stopping;}
+    static String status(){Session s=current;return s!=null&&!s.gate.stopping?(s.captured==0?"Ожидание первого кадра…":"REC  "+elapsed(s)+" • "+fps(s)+" FPS"):s!=null?"Сохранение видео…":status;}
     static void init(){
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(m->{
-            stop("Выход из игры");
+            Session s=current;
+            if(s!=null)synchronized(s){s.reason="Выход из игры";s.gate.stop(System.nanoTime(),false);s.gate.abandon();scheduleFinish(s);}
             WORK.shutdown();
             try{WORK.awaitTermination(8,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}
         });
@@ -56,42 +61,71 @@ public final class GameRecorder {
         boolean pressed=GLFW.glfwGetKey(mc.getWindow().getHandle(),GLFW.GLFW_KEY_F9)==GLFW.GLFW_PRESS;
         boolean edge=pressed&&!down;down=pressed;
         boolean available=IceVisualsClient.modulesEnabled()&&settings.recordingEnabled&&mc.world!=null&&mc.player!=null;
-        if(!available){if(recording())stop("Запись остановлена");return;}
-        Session active=current;if(active!=null&&!active.stopping&&active.pending!=0&&System.nanoTime()-active.pendingSince>6_000_000_000L)stop("Тайм-аут записи");
+        Session active=current;long now=System.nanoTime();
+        if(active!=null)synchronized(active){
+            var g=active.gate;
+            if(!available){active.reason="Выход из мира или отключение модуля";g.stop(now,false);}
+            if(g.stage==CaptureGate.GPU&&now-g.requestAt>2_500_000_000L){
+                if(active.captured==0&&!active.fallback&&available){active.fallback=true;g.retry();LoggerFactory.getLogger("IceVisuals").warn("Recording readback timed out; retrying without downscaling");}
+                else {active.failure="Графический драйвер не вернул кадр";g.stop(now,false);g.abandon();}
+            }
+            if(g.stage==CaptureGate.IDLE&&active.captured==0&&now-active.start>7_000_000_000L){active.failure="Не получен первый кадр от рендера";g.stop(now,false);g.abandon();}
+            if(g.stopping&&now-g.stopAt>6_000_000_000L&&g.stage!=CaptureGate.ENCODE){g.abandon();if(active.captured==0&&active.failure.isEmpty())active.failure="Не получен первый кадр";}
+            if(g.needsFinish())scheduleFinish(active);
+        }
+        if(!available)return;
         if(edge){
-            if(recording())stop("Запись остановлена");
+            if(recording())requestStop("Запись остановлена",true);
             else if(current==null&&mc.currentScreen==null){
-                current=new Session(settings.recordingMode,mc.getCurrentFps());notice("Запись началась • F9 — остановить");
+                current=new Session(settings.recordingMode,mc.getCurrentFps());notice("Запуск записи • ожидание первого кадра");
             }
         }
     }
-    static void stop(String reason){
+    static void stop(String reason){requestStop(reason,false);}
+    private static void requestStop(String reason,boolean keepFirst){
         Session s=current;if(s==null)return;
         synchronized(s){
-            if(s.stopping)return;
-            s.stopping=true;notice("Сохранение видео…");
-            try{WORK.execute(()->finish(s,reason));}catch(RejectedExecutionException ignored){}
+            if(!s.gate.stopping){s.reason=reason;notice("Сохранение видео…");}
+            s.gate.stop(System.nanoTime(),keepFirst&&s.captured==0);
+            if(s.gate.needsFinish())scheduleFinish(s);
         }
     }
-    /** Called once after rendering. Capture is paced and drops work before allocating an image. */
-    public static void capture(){
-        Session s=current;if(s==null||s.stopping||s.pending!=0)return;
-        long now=System.nanoTime();if(!s.pacer.ready(now))return;
-        var m=MinecraftClient.getInstance();if(m.world==null||m.player==null||!m.isWindowFocused())return;
+    private static void scheduleFinish(Session s){
+        if(!s.gate.finish())return;
+        try{WORK.execute(()->finish(s,s.reason));}catch(RejectedExecutionException ignored){}
+    }
+    /** Primary render hook. The backup path is only used when this hook is absent. */
+    public static void capture(){lastPrimary=System.nanoTime();captureFrame(lastPrimary);}
+    public static void captureFallback(){long now=System.nanoTime();if(now-lastPrimary>250_000_000L)captureFrame(now);}
+    private static void captureFrame(long now){
+        Session s=current;if(s==null||s.gate.stage!=CaptureGate.IDLE||!s.pacer.ready(now))return;
+        // Full-resolution compatibility mode is limited to avoid sudden GPU/CPU load.
+        if(s.fallback&&now-s.lastFallbackRequest<80_000_000L)return;
+        var m=MinecraftClient.getInstance();if(m.world==null||m.player==null)return;
         var fb=m.getFramebuffer();
         if(fb.textureWidth<2||fb.textureHeight<2||fb.getColorAttachment()==null)return;
         int maxW=s.mode==1||s.mode==0&&(m.getCurrentFps()<45||FrameBudget.level()>=2)?960:1280;
         int maxH=maxW==960?540:720;
         int divisor=Math.max(1,Math.max((fb.textureWidth+maxW-1)/maxW,(fb.textureHeight+maxH-1)/maxH));
-        synchronized(s){if(s.stopping||s.pending!=0)return;s.pending=1;s.pendingSince=now;s.pacer.launched(now);}
-        try{ScreenshotRecorder.takeScreenshot(fb,divisor,image->queue(s,image,now));}
-        catch(RuntimeException e){done(s);LoggerFactory.getLogger("IceVisuals").warn("Recording capture failed",e);stop("Ошибка захвата");}
-        finally{s.pacer.cost(System.nanoTime()-now);}
+        int ticket;boolean fallback;
+        synchronized(s){ticket=s.gate.begin(now);if(ticket==0)return;fallback=s.fallback;if(fallback)s.lastFallbackRequest=now;s.pacer.launched(now);}
+        try{
+            if(fallback)ScreenshotRecorder.takeScreenshot(fb,image->queue(s,image,now,ticket));
+            else ScreenshotRecorder.takeScreenshot(fb,divisor,image->queue(s,image,now,ticket));
+        }catch(RuntimeException e){
+            LoggerFactory.getLogger("IceVisuals").warn("Recording capture failed",e);
+            synchronized(s){if(s.gate.reject(ticket)){
+                if(s.captured==0&&!s.fallback){s.fallback=true;if(s.gate.stopping)s.gate.retry();}
+                else {s.failure="Ошибка графического захвата: "+e.getClass().getSimpleName();s.gate.stop(now,false);}
+                if(s.gate.needsFinish())scheduleFinish(s);
+            }}
+        }finally{s.pacer.cost(System.nanoTime()-now);}
     }
-    private static void done(Session s){synchronized(s){s.pending=0;}}
-    private static void queue(Session s,NativeImage image,long stamp){
+    private static void done(Session s){synchronized(s){s.gate.done();if(s.gate.needsFinish())scheduleFinish(s);}}
+    private static void queue(Session s,NativeImage image,long stamp,int ticket){
         synchronized(s){
-            if(s.stopping||current!=s){image.close();done(s);return;}
+            // A stop request does not discard an already submitted GPU frame.
+            if(current!=s||!s.gate.accept(ticket)){image.close();return;}
             if(s.width==0){s.width=Math.max(2,(Math.min(image.getWidth(),1280)&~1));s.height=Math.max(2,(Math.min(image.getHeight(),720)&~1));}
             try{WORK.execute(()->write(s,image,stamp));}
             catch(RejectedExecutionException e){image.close();done(s);}
@@ -134,7 +168,7 @@ public final class GameRecorder {
             if(s.video.frames()>slot)return;
             if(!s.video.append(jpeg)){stop("Достигнут лимит размера");return;}
             s.lastJpeg=jpeg;s.lastStamp=stamp;s.frames=s.video.frames();s.captured++;
-        }catch(Exception e){LoggerFactory.getLogger("IceVisuals").warn("Recording encode failed",e);stop("Ошибка записи");}
+        }catch(Exception e){s.failure="Не удалось записать кадр: "+e.getClass().getSimpleName();LoggerFactory.getLogger("IceVisuals").warn("Recording encode failed",e);stop("Ошибка записи");}
         finally{done(s);}
     }
     private static int fps(Session s){return (int)Math.round(s.captured*1e9/Math.max(1_000_000_000L,System.nanoTime()-s.start));}
@@ -147,10 +181,10 @@ public final class GameRecorder {
     }
     private static void finish(Session s,String reason){
         try{
-            if(s.video==null){if(s.partial!=null)Files.deleteIfExists(s.partial);notice("Запись не содержит кадров");return;}
+            if(s.video==null){if(s.partial!=null)Files.deleteIfExists(s.partial);empty(s);return;}
             int frames=s.video.frames();
             s.video.close();
-            if(frames==0){Files.deleteIfExists(s.partial);notice("Запись не содержит кадров");return;}
+            if(frames==0){Files.deleteIfExists(s.partial);empty(s);return;}
             try{Files.move(s.partial,s.target,StandardCopyOption.ATOMIC_MOVE);}
             catch(AtomicMoveNotSupportedException e){Files.move(s.partial,s.target);}
             notice("Сохранено: "+s.target.getFileName());
@@ -158,12 +192,13 @@ public final class GameRecorder {
         }catch(Exception e){notice("Не удалось сохранить видео • проверьте папку");LoggerFactory.getLogger("IceVisuals").warn("Recording save failed",e);}
         finally{s.source=null;s.scaled=null;s.lastJpeg=null;if(current==s)current=null;}
     }
+    private static void empty(Session s){String message=s.failure.isEmpty()?"Первый кадр не получен — попробуйте в открытом мире":s.failure;notice(message);LoggerFactory.getLogger("IceVisuals").warn("No recording frames: {} (fallback={})",message,s.fallback);}
     private static void notice(String text){status=text;noticeUntil=System.nanoTime()+5_000_000_000L;}
     private static String elapsed(Session s){long t=Math.max(0,(System.nanoTime()-s.start)/1_000_000_000L);return String.format(java.util.Locale.ROOT,"%02d:%02d",t/60,t%60);}
     static void render(DrawContext c,MinecraftClient m){
         Session s=current;
-        if(s!=null&&!s.stopping){
-            String label="REC "+elapsed(s)+"  •  "+fps(s)+" FPS  •  F9";int w=m.textRenderer.getWidth(label)+28;int x=8,y=8;
+        if(s!=null&&!s.gate.stopping){
+            String label=s.captured==0?"Ожидание первого кадра • F9": "REC "+elapsed(s)+"  •  "+fps(s)+" FPS  •  F9";int w=m.textRenderer.getWidth(label)+28;int x=8,y=8;
             IceUi.hud(c,x,y,w,18);FrostShape.round(c,x+7,y+6,7,7,4,0xFFFF4D61);
             c.drawText(m.textRenderer,label,x+19,y+5,0xFFF4F8FF,false);
         }else if(System.nanoTime()<noticeUntil){

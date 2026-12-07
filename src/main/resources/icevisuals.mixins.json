@@ -17,7 +17,8 @@
     "BodyGlowMixin",
     "BodyGlowColorMixin",
     "CustomSoundMixin",
-    "RecorderMixin"
+    "RecorderMixin",
+    "RecorderFallbackMixin"
   ],
   "injectors": {
     "defaultRequire": 0
