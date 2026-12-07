@@ -38,7 +38,7 @@ jobs:
       - name: Verify protected release contents
         run: |
           set -euo pipefail
-          file=build/protected/IceVisuals-Free-1.2.7.jar
+          file=build/protected/IceVisuals-Free-1.2.8.jar
           jar tf "$file" > /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/IceVisualsClient.class' /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/mixin/TabMixin.class' /tmp/icevisuals-protected.txt
@@ -63,8 +63,8 @@ jobs:
           sha256sum "$file"
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-Free-1.2.7-Fabric-1.21.11
-          path: build/protected/IceVisuals-Free-1.2.7.jar
+          name: IceVisuals-Free-1.2.8-Fabric-1.21.11
+          path: build/protected/IceVisuals-Free-1.2.8.jar
           if-no-files-found: error
       - name: Smoke test deployed Community
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -75,17 +75,17 @@ jobs:
             sleep 8
           done
           node tools/community/smoke.mjs
-      - name: Publish protected Free v1.2.7
+      - name: Publish protected Free v1.2.8
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=free-v1.2.7
-          file=build/protected/IceVisuals-Free-1.2.7.jar
-          notes="Small Hand: боковое положение меча с углами 20°, 35° и 50°, независимое от размера. Minecraft 1.21.11 / Fabric / Java 21."
+          tag=free-v1.2.8
+          file=build/protected/IceVisuals-Free-1.2.8.jar
+          notes="Исправлен учёт игрового времени в личном кабинете: подтверждение каждые 15 секунд, повтор при сетевой ошибке и сохранение при выходе. Minecraft 1.21.11 / Fabric / Java 21."
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" "$file" --target "${GITHUB_SHA}" --title "IceVisuals Free v1.2.7" --notes "$notes" --latest
+            gh release create "$tag" "$file" --target "${GITHUB_SHA}" --title "IceVisuals Free v1.2.8" --notes "$notes" --latest
           else
             previous=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$tag" --jq .object.sha)
             if [ "$previous" != "${GITHUB_SHA}" ]; then

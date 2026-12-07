@@ -22,6 +22,7 @@ final class PlusScreen extends Screen {
  c.drawText(textRenderer,textRenderer.trimToWidth(PlusAccess.status(),296),x+12,y+30,IceUi.TEXT,false);
  String[] lines={"Аккаунт связан с личным кабинетом.","Права подтверждены при входе.","Для смены аккаунта нажми Войти заново.","Пароль не сохраняется."};
  for(int i=0;i<lines.length;i++)c.drawText(textRenderer,lines[i],x+12,y+45+i*12,IceUi.TEXT,false);
+ c.drawText(textRenderer,textRenderer.trimToWidth(PlusAccess.playtimeStatus(),296),x+12,y+100,IceUi.MUTED,false);
  c.drawText(textRenderer,"Plus • 150 ₽ / 30 дней",x+12,y+185,0xFFF2D09A,true);
  c.drawText(textRenderer,PlusAccess.active()?"Подписка активна":"Free • Plus выдаётся через кабинет",x+12,y+195,IceUi.accent(),false);
  super.render(c,mx,my,d);c.drawText(textRenderer,"Вход сохраняется между запусками",x+12,y+266,IceUi.MUTED,false);}
