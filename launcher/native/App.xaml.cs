@@ -14,7 +14,7 @@ public partial class App : Application
             if(test){
                 IceAccount.VerifySelfTest();
                 System.Threading.Tasks.Task.Run(IceAccount.Probe).GetAwaiter().GetResult();
-                if(window.FindName("Play")==null||window.FindName("SettingsPage")==null||window.Icon==null)throw new System.Exception("Missing launcher controls");
+                if(window.WindowStyle!=WindowStyle.None||System.Windows.Shell.WindowChrome.GetWindowChrome(window)==null||window.FindName("CloseButton")==null||window.FindName("Play")==null||window.FindName("SettingsPage")==null||window.Icon==null)throw new System.Exception("Missing launcher controls");
                 if(e.Args.Length>1){
                     var root=(FrameworkElement)window.Content;
                     root.Measure(new Size(1280,720));root.Arrange(new Rect(0,0,1280,720));root.UpdateLayout();

@@ -18,17 +18,24 @@ public partial class MainWindow : Window
     Process? gameProcess;
     string latest="",installed="";
     bool eng;
+    int? onlineCount;
+    bool onlinePending;
+    readonly System.Windows.Threading.DispatcherTimer onlineTimer=new(){Interval=TimeSpan.FromMinutes(1)};
     readonly string settingsFile=Path.Combine(Installer.Root,"launcher-settings.json");
     public MainWindow(bool preview=false)
     {
-        InitializeComponent();
+        InitializeComponent();StateChanged+=(_,_)=>UpdateChrome();UpdateChrome();
         try{if(!preview&&File.Exists(settingsFile))prefs=JsonSerializer.Deserialize<Preferences>(File.ReadAllBytes(settingsFile))??new();}catch{}
         eng=prefs.English;ClientId.Text=prefs.ClientId;LocalPath.Text=Installer.Game;
         foreach(ComboBoxItem i in Ram.Items)if(i.Tag?.ToString()==prefs.Ram.ToString())Ram.SelectedItem=i;
         installed=preview?"":Installer.Installed();if(preview)latest="1.2.9";UpdateText();
-        if(!preview){LoadSkin();Loaded+=async(_,_)=>{await RestoreIce();await Refresh();};}
+        if(!preview){LoadSkin();Loaded+=async(_,_)=>{onlineTimer.Tick+=async(_,_)=>await RefreshOnline();onlineTimer.Start();await Task.WhenAll(RestoreIce(),Refresh(),RefreshOnline());};Closed+=(_,_)=>onlineTimer.Stop();}
         Closing+=(_,e)=>{if(operation!=null){if(MessageBox.Show(T("Отменить текущую операцию и закрыть лаунчер?","Cancel the current operation and close?"),"IceVisuals",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){e.Cancel=true;return;}operation.Cancel();}};
     }
+    void MinimizeClick(object sender,RoutedEventArgs e)=>SystemCommands.MinimizeWindow(this);
+    void MaximizeClick(object sender,RoutedEventArgs e){if(WindowState==WindowState.Maximized)SystemCommands.RestoreWindow(this);else SystemCommands.MaximizeWindow(this);}
+    void CloseClick(object sender,RoutedEventArgs e)=>Close();
+    void UpdateChrome(){MaximizeButton.Content=WindowState==WindowState.Maximized?"\uE923":"\uE922";MaximizeButton.ToolTip=WindowState==WindowState.Maximized?T("Восстановить","Restore"):T("Развернуть","Maximize");MinimizeButton.ToolTip=T("Свернуть","Minimize");CloseButton.ToolTip=T("Закрыть","Close");}
     string T(string ru,string en)=>eng?en:ru;
     static void Open(string target){Process.Start(new ProcessStartInfo(target){UseShellExecute=true});}
     int Memory=>int.TryParse((Ram.SelectedItem as ComboBoxItem)?.Tag?.ToString(),out int r)?Math.Clamp(r,2048,16384):4096;
@@ -45,6 +52,7 @@ public partial class MainWindow : Window
         InstHeader.Text=T("Установки","Installations");InstDesc.Text=T("Управление отдельным игровым профилем.","Manage your isolated game profile.");Repair.Content=T("Установить / проверить","Install / repair");OpenFolder.Content=T("Папка игры","Game folder");Official.Content=T("Официальный лаунчер","Official launcher");InstInfo.Text=T("Minecraft и Java загружаются с официальных источников. Мод и Fabric API проверяются перед установкой.","Minecraft and Java use official downloads. The mod and Fabric API are verified before installation.");
         SkinHeader.Text=T("Скины","Skins");SkinInfo.Text=T("Загрузите PNG 64×64. Скин будет виден пользователям IceVisuals Community с обновлённым модом.","Upload a 64×64 PNG. The skin is visible to updated IceVisuals Community clients.");SkinPlayer.Text=iceProfile?.Nick??T("Профиль не подключён","Profile not connected");SkinLogin.Content=T("Войти в IceVisuals","Sign in to IceVisuals");ChangeSkin.Content=T("Загрузить PNG","Upload PNG");ResetSkin.Content=T("Сбросить скин","Reset skin");IceSignOut.Content=T("Выйти из IceVisuals","Sign out of IceVisuals");
         SettingsHeader.Text=T("Настройки","Settings");SettingsDesc.Text=T("Настройте запуск и авторизацию.","Configure launch and authentication.");RamLabel.Text=T("Оперативная память","Memory");AuthHeader.Text=T("Прямой запуск Microsoft","Microsoft direct launch");AuthInfo.Text=T("Для независимого запуска требуется одобренный Microsoft/Minecraft Application Client ID проекта. Если его нет, можно использовать официальный Minecraft Launcher.","Independent launch needs this project's approved Microsoft/Minecraft Application Client ID. Otherwise, use the official Minecraft Launcher.");Save.Content=T("Сохранить","Save");SignOut.Content=T("Выйти из Microsoft","Sign out of Microsoft");SettingsNote.Text=T("Пароли не сохраняются. Сессия IceVisuals хранится в конфигурации игрового профиля.","Passwords are not saved. The IceVisuals session is stored in the game profile.");Footer.Text=T("Minecraft Java Edition • Неофициальный лаунчер","Minecraft Java Edition • Unofficial launcher");
+        GamesHeader.Text=T("ИГРОВОЙ ПРОФИЛЬ","GAME PROFILE");DashboardRepair.Content=T("Проверить","Verify");DashboardFolder.Content=T("Папка игры","Game folder");UpdateChrome();UpdateOnline();
         VersionText();
     }
     void VersionText()
@@ -52,8 +60,11 @@ public partial class MainWindow : Window
         LatestTitle.Text=latest==""?T("Последняя версия","Latest version"):"IceVisuals "+latest;
         SidebarStatus.Text=latest==""?T("Версия недоступна","Version unavailable"):"v"+latest+" • Fabric";
         InstalledVersion.Text=installed==""?T("Не установлен","Not installed"):T("Установлен IceVisuals ","Installed IceVisuals ")+installed;
+        DashboardInstall.Text=InstalledVersion.Text;
         InstallHint.Text=latest==""?T("Проверка обновлений при запуске","Updates checked on launch"):installed==latest?T("Актуальная версия: ","Up to date: ")+latest:T("Доступен IceVisuals ","Available: IceVisuals ")+latest;
     }
+    async Task RefreshOnline(){if(onlinePending)return;onlinePending=true;try{onlineCount=await IceAccount.Online();UpdateOnline();}finally{onlinePending=false;}}
+    void UpdateOnline()=>OnlineStatus.Text=T("Онлайн: ","Online: ")+(onlineCount?.ToString()??"—");
     async Task Refresh()
     {
         try{using var cts=new CancellationTokenSource(TimeSpan.FromSeconds(22));latest=(await Installer.Latest(cts.Token)).Version;}catch{}VersionText();
@@ -68,7 +79,7 @@ public partial class MainWindow : Window
     }
     void Busy(bool b)
     {
-        Play.IsEnabled=Repair.IsEnabled=Official.IsEnabled=ProfileButton.IsEnabled=SkinLogin.IsEnabled=Save.IsEnabled=SignOut.IsEnabled=Ram.IsEnabled=ClientId.IsEnabled=!b;
+        Play.IsEnabled=DashboardRepair.IsEnabled=Repair.IsEnabled=Official.IsEnabled=ProfileButton.IsEnabled=SkinLogin.IsEnabled=Save.IsEnabled=SignOut.IsEnabled=Ram.IsEnabled=ClientId.IsEnabled=!b;
         HomeNav.IsEnabled=InstallNav.IsEnabled=SkinNav.IsEnabled=SettingsNav.IsEnabled=Gear.IsEnabled=LanguageButton.IsEnabled=!b;
         Cancel.Visibility=b?Visibility.Visible:Visibility.Collapsed;
         Progress.IsIndeterminate=b;

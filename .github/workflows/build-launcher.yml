@@ -42,7 +42,7 @@ jobs:
           "$hash  IceVisuals-Launcher.exe" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-Launcher-2.0.3-Windows
+          name: IceVisuals-Launcher-2.0.4-Windows
           path: |
             launcher/native/dist/IceVisuals-Launcher.exe
             launcher/native/dist/IceVisuals-Launcher-preview.png
@@ -55,9 +55,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag='launcher-v2.0.3'
+          $tag='launcher-v2.0.4'
           gh release view $tag *> $null
           if($LASTEXITCODE -ne 0){
-            gh release create $tag dist/IceVisuals-Launcher.exe dist/IceVisuals-Launcher-preview.png dist/IceVisuals-Launcher-settings.png dist/SHA256SUMS.txt --target $env:GITHUB_SHA --title 'IceVisuals Launcher 2.0.3 — Secure Connection' --notes 'Исправлена обработка ошибки SSL/TLS: совместимый TLS 1.2 без отключения проверки сертификатов, резервный вход через официальный сайт с проверкой подписанного кода, восстановление сохранённой сессии. Повторный вход в Minecraft не требуется.' --latest=false
+            gh release create $tag dist/IceVisuals-Launcher.exe dist/IceVisuals-Launcher-preview.png dist/IceVisuals-Launcher-settings.png dist/SHA256SUMS.txt --target $env:GITHUB_SHA --title 'IceVisuals Launcher 2.0.4 — Glacier Dashboard' --notes 'Новый компактный интерфейс Glacier: навигация и профиль слева, крупная кнопка запуска, игровые установки и обновления. Стандартная верхняя полоса Windows скрыта; собственные кнопки управления окном. Сохранены авторизация, установка и проверка последней версии мода.' --latest=false
             if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
           } else {throw 'Release already exists; use a new version.'}

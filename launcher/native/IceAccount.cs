@@ -84,6 +84,16 @@ internal static class IceAccount
         using var r=await Http.GetAsync(Origin+"/api/community/health").ConfigureAwait(false);
         if(!r.IsSuccessStatusCode)throw new IOException("IceVisuals service unavailable: "+(int)r.StatusCode);
     }
+    internal static async Task<int?> Online(){
+        async Task<HttpResponseMessage> Send(HttpClient client)=>await client.GetAsync(Origin+"/api/community/online").ConfigureAwait(false);
+        try{
+            HttpResponseMessage response;
+            try{response=await Send(Http).ConfigureAwait(false);}catch(HttpRequestException ex)when(IsTls(ex)){response=await Send(Compat).ConfigureAwait(false);}
+            using var res=response;if(!res.IsSuccessStatusCode)return null;
+            using var json=JsonDocument.Parse(await res.Content.ReadAsByteArrayAsync().ConfigureAwait(false));
+            return json.RootElement.TryGetProperty("online",out var n)&&n.TryGetInt32(out var count)&&count>=0?count:null;
+        }catch{return null;}
+    }
     static bool Hex(string? s)=>s!=null&&Regex.IsMatch(s,"^[a-f0-9]{64}$");
     static string RandomHex()=>Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
     static string Hwid(){
