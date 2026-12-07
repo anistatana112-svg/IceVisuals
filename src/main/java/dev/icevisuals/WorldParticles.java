@@ -32,7 +32,7 @@ final class WorldParticles {
     static void tick(MinecraftClient m,IceSettings s){
         if(!IceVisualsClient.modulesEnabled()||!s.worldParticles||m.player==null||m.world==null){particles.clear();frame=List.of();world=null;return;}
         if(world!=m.world){world=m.world;particles.clear();}
-        int cap=s.worldParticleCount;
+        int cap=FrameBudget.particles(s.worldParticleCount);
         particles.removeIf(p->++p.age>=p.life||Math.abs(p.x-m.player.getX())>22||Math.abs(p.y-m.player.getY())>18||Math.abs(p.z-m.player.getZ())>22);
         while(particles.size()>cap)particles.removeLast();
         for(int i=0;i<4&&particles.size()<cap;i++)particles.add(new Particle(m));
@@ -52,7 +52,7 @@ final class WorldParticles {
                 float fade=Math.min(1,Math.min(p.age/15f,(p.life-p.age)/25f));
                 float twinkle=.65f+.35f*(float)Math.sin(p.age*.13+p.phase);
                 int color=((int)(fade*twinkle*230)<<24)|(s.worldParticleColor&0xFFFFFF);
-                list.add(new Dot((float)(p.x-cam.x),(float)(p.y-cam.y),(float)(p.z-cam.z),p.comet?.14f:.075f,p.phase+p.age*.02f,color,p.comet&&s.worldParticleStyle==0,s.worldParticleStyle,(float)p.vx,(float)p.vy,(float)p.vz));
+                list.add(new Dot((float)(p.x-cam.x),(float)(p.y-cam.y),(float)(p.z-cam.z),p.comet?.14f:.075f,p.phase+p.age*.02f,color,p.comet&&s.worldParticleStyle==0&&FrameBudget.level()<2,s.worldParticleStyle,(float)p.vx,(float)p.vy,(float)p.vz));
             }
             frame=List.copyOf(list);
         });
@@ -64,6 +64,7 @@ final class WorldParticles {
             Vector3f right=new Vector3f(1,0,0).rotate(cam),up=new Vector3f(0,1,0).rotate(cam);
             for(var d:dots){
                 int segments=d.style==1?20:d.style==2?18:d.style==3?8:5;
+                if(FrameBudget.level()>=2&&(d.style==1||d.style==2))segments=Math.max(6,segments/2);
                 float r=d.size;
                 if(d.style==1||d.style==2){
                     for(int i=0;i<segments;i++){

@@ -8,6 +8,15 @@ import net.minecraft.client.network.AbstractClientPlayerEntity;
 
 public final class NearHud {
     private static int page, pages=1;
+    private static Object cachedWorld;private static int refresh;private static List<AbstractClientPlayerEntity> cached=List.of();
+    static void tick(MinecraftClient m,IceSettings s){
+        if(!s.nearHud||m.world==null||m.player==null){cached=List.of();cachedWorld=null;refresh=0;return;}
+        if(cachedWorld!=m.world){cachedWorld=m.world;refresh=0;cached=List.of();}
+        if(refresh++%4!=0)return;
+        var list=new ArrayList<AbstractClientPlayerEntity>();
+        for(var p:m.world.getPlayers())if(p!=m.player&&!p.isInvisible()&&!p.isSpectator()&&p.isAlive()&&p.squaredDistanceTo(m.player)<=s.nearRange*s.nearRange)list.add(p);
+        list.sort(Comparator.comparingDouble(p->p.squaredDistanceTo(m.player)));cached=List.copyOf(list);
+    }
     static final int WIDTH=180, ROW=20;
     public static boolean clickHud(double mx,double my){
         var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;
@@ -20,9 +29,7 @@ public final class NearHud {
     static int height(IceSettings s){return 22+s.nearRows*ROW;}
     static void render(DrawContext c,MinecraftClient m,IceSettings s){
         if(!s.nearHud||m.player==null||m.world==null)return;
-        var players=new ArrayList<AbstractClientPlayerEntity>();
-        for(var p:m.world.getPlayers())if(p!=m.player&&!p.isInvisible()&&!p.isSpectator()&&p.isAlive()&&p.squaredDistanceTo(m.player)<=s.nearRange*s.nearRange)players.add(p);
-        players.sort(Comparator.comparingDouble(p->p.squaredDistanceTo(m.player)));
+        var players=cachedWorld==m.world?cached:List.<AbstractClientPlayerEntity>of();
         int x=HudLayout.x("Near",m.getWindow().getScaledWidth()-WIDTH-8),y=HudLayout.y("Near",40);
         pages=Math.max(1,(players.size()+s.nearRows-1)/s.nearRows);page=Math.floorMod(page,pages);int start=page*s.nearRows,n=Math.min(s.nearRows,players.size()-start);
         HudLayout.begin(c,"Near",x,y);
@@ -32,11 +39,11 @@ public final class NearHud {
         c.drawText(m.textRenderer,count,x+WIDTH-7-m.textRenderer.getWidth(count),y+6,IceUi.MUTED,false);
         if(n==0)c.drawText(m.textRenderer,"Нет игроков рядом",x+7,y+22,IceUi.MUTED,false);
         for(int i=0;i<n;i++){
-            var p=players.get(start+i);int yy=y+20+i*ROW;
+            var p=players.get(start+i);if(p.isRemoved()||p.isInvisible()||p.isSpectator()||!p.isAlive())continue;int yy=y+20+i*ROW;
             var entry=m.getNetworkHandler()==null?null:m.getNetworkHandler().getPlayerListEntry(p.getUuid());
             if(entry!=null)PlayerSkinDrawer.draw(c,entry.getSkinTextures(),x+6,yy,16);
             else PlayerSkinDrawer.draw(c,net.minecraft.client.util.DefaultSkinHelper.getSteve(),x+6,yy,16);
-            String dist=String.format(Locale.ROOT,"%.0f м",Math.sqrt(p.squaredDistanceTo(m.player)));
+            String dist=Math.round(Math.sqrt(p.squaredDistanceTo(m.player)))+" м";
             int dw=m.textRenderer.getWidth(dist);
             c.drawText(m.textRenderer,m.textRenderer.trimToWidth(p.getName().getString(),WIDTH-57-dw),x+27,yy+4,IceUi.TEXT,false);
             c.drawText(m.textRenderer,dist,x+WIDTH-7-dw,yy+4,IceUi.MUTED,false);

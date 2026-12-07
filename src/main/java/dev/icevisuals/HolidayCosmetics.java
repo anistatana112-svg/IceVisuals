@@ -29,16 +29,17 @@ final class HolidayCosmetics {
    for(int i=0;i<8;i++){double a=i*Math.PI/4;ShoulderPets.ellipsoid(o,(float)Math.cos(a)*.294f,.24f,(float)Math.sin(a)*.294f,.024f,.024f,.024f,GOLD,8,4);}
   }
  }
- static List<CosmeticWorldRenderer.Face> cape(){
+ static List<CosmeticWorldRenderer.Face> cape(int step){
   var o=new ArrayList<CosmeticWorldRenderer.Face>();
   try(var in=HolidayCosmetics.class.getResourceAsStream("/assets/icevisuals/portrait-cape.png.b64")){
    if(in==null)return List.of();
    var im=ImageIO.read(new ByteArrayInputStream(Base64.getMimeDecoder().decode(in.readAllBytes())));
    int w=im.getWidth(),h=im.getHeight();var m=new Matrix4f();
    // Thin, solid fabric with an image on the outer face and a dark lining.
-   for(int y=0;y<h;y++)for(int x=0;x<w;x++){
-    float a=(.5f-x/(float)w)*.64f,b=(.5f-(x+1)/(float)w)*.64f,top=-y/(float)h*.94f,bottom=-(y+1)/(float)h*.94f;
-    int color=im.getRGB(x,y)|0xFF000000;
+   for(int y=0;y<h;y+=step)for(int x=0;x<w;x+=step){
+    float a=(.5f-x/(float)w)*.64f,b=(.5f-Math.min(w,x+step)/(float)w)*.64f,top=-y/(float)h*.94f,bottom=-Math.min(h,y+step)/(float)h*.94f;
+    int r=0,g=0,b0=0,n=0;for(int yy=y;yy<Math.min(h,y+step);yy++)for(int xx=x;xx<Math.min(w,x+step);xx++){int c=im.getRGB(xx,yy);r+=(c>>16)&255;g+=(c>>8)&255;b0+=c&255;n++;}
+    int color=0xff000000|(r/n)<<16|(g/n)<<8|(b0/n);
     CosmeticWorldRenderer.quad(o,m,color,v(a,top,-.026f),v(b,top,-.026f),v(b,bottom,-.026f),v(a,bottom,-.026f));
    }
    CosmeticWorldRenderer.quad(o,m,0xFF172E3C,v(-.32f,0,0),v(.32f,0,0),v(.32f,-.94f,0),v(-.32f,-.94f,0));

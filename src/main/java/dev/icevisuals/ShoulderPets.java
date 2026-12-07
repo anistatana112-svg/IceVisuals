@@ -13,7 +13,8 @@ final class ShoulderPets {
  private record Model(List<CosmeticWorldRenderer.Face> body,List<CosmeticWorldRenderer.Face> leftArm,
    List<CosmeticWorldRenderer.Face> rightArm,List<CosmeticWorldRenderer.Face> leftLeg,List<CosmeticWorldRenderer.Face> rightLeg,
    float shoulderX,float shoulderY,float hipX,float hipY){}
- private static final List<Model> MODELS=new ArrayList<>();
+ private static final List<Model> MODELS=new ArrayList<>(),LOW_MODELS=new ArrayList<>();
+ private static boolean bakingLow;
  private static final Map<UUID,Gait> GAITS=new HashMap<>();
  private static Object world;
  private static final class Gait {
@@ -24,18 +25,21 @@ final class ShoulderPets {
  static void tick(MinecraftClient m){
   if(world!=m.world){GAITS.clear();world=m.world;}
   if(m.world==null||m.player==null||!IceVisualsClient.modulesEnabled()){GAITS.clear();return;}
-  var seen=new HashSet<UUID>();
-  for(var p:m.world.getPlayers()){if(p.squaredDistanceTo(m.player)>4096)continue;var id=p.getUuid();seen.add(id);GAITS.computeIfAbsent(id,k->new Gait(p.getX(),p.getZ())).step(p.getX(),p.getZ());}
+  var s=IceVisualsClient.settings;if(s==null||(!s.communityEnabled&&s.shoulderPet<0)){GAITS.clear();return;}
+  var seen=new HashSet<UUID>();int radius=FrameBudget.cosmeticDistance();
+  for(var p:m.world.getPlayers()){if(p.squaredDistanceTo(m.player)>radius*radius)continue;
+   if(p==m.player){if(s.shoulderPet<0||!PlusAccess.active())continue;}else{var c=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;if(c==null||c.pet()<0||c.badge()<0)continue;}var id=p.getUuid();seen.add(id);GAITS.computeIfAbsent(id,k->new Gait(p.getX(),p.getZ())).step(p.getX(),p.getZ());}
   GAITS.keySet().retainAll(seen);
  }
- static void init(){for(int i=0;i<NAMES.length;i++)MODELS.add(build(i));}
+ static void init(){for(int i=0;i<NAMES.length;i++)MODELS.add(build(i));bakingLow=true;try{for(int i=0;i<NAMES.length;i++)LOW_MODELS.add(build(i));}finally{bakingLow=false;}}
  static void append(List<CosmeticWorldRenderer.Instance> dst,Matrix4f root,int pet,PlayerEntity p,float tick){
   if(pet<0||pet>=MODELS.size())return;
   Gait g=GAITS.get(p.getUuid());float phase=g==null?0:g.lastPhase+(g.phase-g.lastPhase)*tick,amp=g==null?0:g.lastSpeed+(g.speed-g.lastSpeed)*tick;
-  pose(dst,root,pet,phase,amp);
+  var player=MinecraftClient.getInstance().player;boolean low=FrameBudget.level()>=2||(player!=null&&p.squaredDistanceTo(player)>16*16);pose(dst,root,pet,phase,amp,low);
  }
- static void pose(List<CosmeticWorldRenderer.Instance> out,Matrix4f root,int id,float phase,float amount){
-  var model=MODELS.get(id);float swing=(float)Math.sin(phase)*amount*.72f,bob=Math.abs((float)Math.sin(phase))*amount*.035f;
+ static void pose(List<CosmeticWorldRenderer.Instance> out,Matrix4f root,int id,float phase,float amount){pose(out,root,id,phase,amount,false);}
+ private static void pose(List<CosmeticWorldRenderer.Instance> out,Matrix4f root,int id,float phase,float amount,boolean low){
+  var model=(low?LOW_MODELS:MODELS).get(id);float swing=(float)Math.sin(phase)*amount*.72f,bob=Math.abs((float)Math.sin(phase))*amount*.035f;
   var m=new Matrix4f(root).translate(0,bob,0).rotateZ((float)Math.sin(phase)*amount*.04f);
   out.add(new CosmeticWorldRenderer.Instance(model.body,m));
   for(int side:new int[]{-1,1}){
@@ -138,10 +142,12 @@ final class ShoulderPets {
  }
  private static float[] ring(float x,float y,float z,float rx,float ry,float rz,double a,double p){return v(x+rx*(float)(Math.cos(p)*Math.cos(a)),y+ry*(float)Math.sin(p),z+rz*(float)(Math.cos(p)*Math.sin(a)));}
  static void ellipsoid(List<CosmeticWorldRenderer.Face> o,float x,float y,float z,float rx,float ry,float rz,int c,int n,int rings){
+  if(bakingLow){n=Math.max(4,n*2/3);rings=Math.max(2,rings*2/3);}
   for(int j=0;j<rings;j++){double p=-Math.PI/2+j*Math.PI/rings,q=-Math.PI/2+(j+1)*Math.PI/rings;for(int i=0;i<n;i++){double a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n,mid=(a+b)/2,lat=(p+q)/2;float light=.82f+.11f*(float)Math.sin(lat)+.10f*(float)Math.sin(mid)+.04f*(float)Math.cos(mid);face(o,shade(c,light),ring(x,y,z,rx,ry,rz,b,p),ring(x,y,z,rx,ry,rz,a,p),ring(x,y,z,rx,ry,rz,a,q),ring(x,y,z,rx,ry,rz,b,q));}}
  }
  private static void cylinder(List<CosmeticWorldRenderer.Face> o,float x,float y,float z,float r,float h,int c,int n){cone(o,x,y,z,0,h,0,r,r,c,n);}
  static void cone(List<CosmeticWorldRenderer.Face> o,float x,float y,float z,float dx,float dy,float dz,float r,float tip,int c,int n){
+  if(bakingLow)n=Math.max(4,n*2/3);
   var axis=new org.joml.Vector3f(dx,dy,dz).normalize();var u=new org.joml.Vector3f(axis).cross(Math.abs(axis.y)>.9f?new org.joml.Vector3f(1,0,0):new org.joml.Vector3f(0,1,0)).normalize();var w=new org.joml.Vector3f(axis).cross(u).normalize();
   for(int i=0;i<n;i++){double a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;float[] p=conePoint(x,y,z,u,w,r,a),q=conePoint(x,y,z,u,w,r,b),s=conePoint(x+dx,y+dy,z+dz,u,w,tip,b),t=conePoint(x+dx,y+dy,z+dz,u,w,tip,a);int col=shade(c,.88f+.12f*(float)Math.cos((a+b)/2));face(o,col,p,q,s,t);face(o,shade(c,.8f),v(x,y,z),q,p,v(x,y,z));face(o,shade(c,1.03f),v(x+dx,y+dy,z+dz),t,s,v(x+dx,y+dy,z+dz));}
  }

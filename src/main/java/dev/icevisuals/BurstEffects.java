@@ -29,11 +29,11 @@ public final class BurstEffects {
   if(!ready(m)||p.squaredDistanceTo(m.player)>4096||!(totem?s.totemEffect:s.killEffect))return;
   reset(m);long now=System.nanoTime();int style=totem?2:Math.floorMod(s.killStyle,2);
   if(events.stream().anyMatch(e->e.id.equals(p.getUuid())&&(e.style==2)==totem&&now-e.start<500_000_000L))return;
-  if(events.size()>=24)events.removeFirst();
+  while(events.size()>=FrameBudget.particles(24))events.removeFirst();
   events.add(new Event(p.getUuid(),p.getX(),p.getY(),p.getZ(),now,style,now^p.getUuid().getLeastSignificantBits()));
  }
  static void tick(MinecraftClient m,IceSettings s){
-  reset(m);if(!ready(m)){events.clear();alive.clear();return;}
+  reset(m);if(!ready(m)||(!s.killEffect&&!s.totemEffect)){events.clear();alive.clear();return;}
   var seen=new HashSet<UUID>();
   for(var p:m.world.getPlayers()){boolean a=p.getHealth()>0;seen.add(p.getUuid());Boolean before=alive.put(p.getUuid(),a);if(Boolean.TRUE.equals(before)&&!a)trigger(p,false);}
   alive.keySet().retainAll(seen);
@@ -42,7 +42,7 @@ public final class BurstEffects {
  static void init(){
   WorldRenderEvents.END_EXTRACTION.register(ctx->{
    var m=MinecraftClient.getInstance();if(!ready(m)){frame=List.of();return;}var cam=ctx.camera().getCameraPos();long now=System.nanoTime();var shots=new ArrayList<Shot>();
-   for(var e:events)shots.add(new Shot((float)(e.x-cam.x),(float)(e.y-cam.y),(float)(e.z-cam.z),(now-e.start)/1_000_000_000f,e.style,e.seed));
+   for(var e:events){if(shots.size()>=FrameBudget.particles(24))break;shots.add(new Shot((float)(e.x-cam.x),(float)(e.y-cam.y),(float)(e.z-cam.z),(now-e.start)/1_000_000_000f,e.style,e.seed));}
    frame=List.copyOf(shots);
   });
   WorldRenderEvents.END_MAIN.register(ctx->{
@@ -56,7 +56,7 @@ public final class BurstEffects {
     if(q.style==0&&t<.9f){float drop=4.8f*(1-Math.min(1,t*t/.49f));float size=Math.min(1,(.9f-t)*8);spike(vc,mat,drop+.1f,size);}
     if(q.style==1&&t>=.45f){float size=Math.min(1,(t-.45f)*4)*Math.max(0,Math.min(1,(2.4f-t)*2));if(size>0)mound(vc,mat,size);}
     Random r=new Random(q.seed);
-    for(int i=0;i<(q.style==2?65:45);i++){
+    for(int i=0;i<FrameBudget.particles(q.style==2?65:45);i++){
      double a=r.nextDouble()*Math.PI*2;float speed=.4f+r.nextFloat()*2, phase=r.nextFloat()*.35f;
      float age=t-phase-(q.style==0?.55f:0);float life=q.style==1?1.4f:1.5f;
      if(age<0||age>life)continue;

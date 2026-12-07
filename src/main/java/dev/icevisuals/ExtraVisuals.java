@@ -16,7 +16,7 @@ final class ExtraVisuals {
  static void render(DrawContext c,MinecraftClient m,IceSettings s){
   if(m.player==null||m.world==null)return;
   int w=m.getWindow().getScaledWidth(),h=m.getWindow().getScaledHeight();var p=m.player;int ice=IceUi.accent();
-  if(s.snow){long t=System.currentTimeMillis();for(int i=0;i<28;i++){int x=Math.floorMod(i*137+(int)(t/180),Math.max(1,w));int y=Math.floorMod(i*83+(int)(t/45),Math.max(1,h));c.fill(x,y,x+1+(i%2),y+1+(i%2),0x889CE8FF);}}
+  if(s.snow){long t=System.currentTimeMillis();for(int i=0;i<FrameBudget.particles(28);i++){int x=Math.floorMod(i*137+(int)(t/180),Math.max(1,w));int y=Math.floorMod(i*83+(int)(t/45),Math.max(1,h));c.fill(x,y,x+1+(i%2),y+1+(i%2),0x889CE8FF);}}
   if(s.armor){
    int x=HudLayout.x("Armor",8),y=HudLayout.y("Armor",h/2-65);
    HudLayout.begin(c,"Armor",x,y);

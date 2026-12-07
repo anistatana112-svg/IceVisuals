@@ -41,7 +41,7 @@ public final class MotionBlur {
 
     private static boolean enabled(MinecraftClient mc) {
         var s = IceVisualsClient.settings;
-        return s != null && IceVisualsClient.modulesEnabled() && s.motionBlur
+        return s != null && IceVisualsClient.modulesEnabled() && s.motionBlur && FrameBudget.allowMotionBlur()
             && s.motionBlurStrength > 0 && mc.world != null && mc.player != null && mc.currentScreen == null;
     }
 

@@ -18,9 +18,9 @@ final class TrailEffect {
  static void tick(MinecraftClient m,IceSettings s){
  if(m.player==null||m.world==null||!s.trails){rings.clear();previous.clear();world=null;return;}
  if(world!=m.world){rings.clear();previous.clear();world=m.world;}
- long now=System.nanoTime();rings.removeIf(r->now-r.start>900000000L);
+ long now=System.nanoTime();rings.removeIf(r->now-r.start>900000000L);while(rings.size()>FrameBudget.particles(32))rings.remove(0);
  var seen=new HashSet<UUID>();
- for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096)continue;var id=p.getUuid();seen.add(id);boolean ground=p.isOnGround();var old=previous.put(id,new Ground(ground,p.getX(),p.getY(),p.getZ()));if(old!=null&&old.grounded&&!ground&&p.getY()-old.y>.01&&p.getY()-old.y<1.2){rings.add(new Ring(old.x,old.y,old.z,now));if(rings.size()>32)rings.remove(0);}}
+ for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>FrameBudget.cosmeticDistance()*FrameBudget.cosmeticDistance())continue;var id=p.getUuid();seen.add(id);boolean ground=p.isOnGround();var old=previous.put(id,new Ground(ground,p.getX(),p.getY(),p.getZ()));if(old!=null&&old.grounded&&!ground&&p.getY()-old.y>.01&&p.getY()-old.y<1.2){rings.add(new Ring(old.x,old.y,old.z,now));while(rings.size()>FrameBudget.particles(32))rings.remove(0);}}
  previous.keySet().retainAll(seen);
  }
  static void init(){
@@ -38,14 +38,16 @@ final class TrailEffect {
    var visible=frame;if(visible.isEmpty()||ctx.matrices()==null)return;
    if(buffers==null){allocator=new BufferAllocator(262144);buffers=VertexConsumerProvider.immediate(allocator);layer=RenderLayer.of("icevisuals_jump_rings",RenderSetup.builder(RenderPipelines.DEBUG_QUADS).build());}
    var v=buffers.getBuffer(layer);var mat=ctx.matrices().peek().getPositionMatrix();
-   for(var r:visible)for(int band=0;band<3;band++){
+   int step=FrameBudget.level()>=2?3:FrameBudget.level()==1?2:1;
+   int first=FrameBudget.level()>=2?1:0,last=FrameBudget.level()>=2?2:3;
+   for(var r:visible)for(int band=first;band<last;band++){
     float inner=r.radius+band*.025f,outer=inner+.025f;
     int color=((int)(r.fade*(band==1?240:95))<<24)|(band==1?0xB9F9FF:0x36BFFF);
-    for(int i=0;i<SEGMENTS;i++){
+    for(int i=0;i<SEGMENTS;i+=step){
      v.vertex(mat,r.x+inner*COS[i],r.y,r.z+inner*SIN[i]).color(color);
      v.vertex(mat,r.x+outer*COS[i],r.y,r.z+outer*SIN[i]).color(color);
-     v.vertex(mat,r.x+outer*COS[i+1],r.y,r.z+outer*SIN[i+1]).color(color);
-     v.vertex(mat,r.x+inner*COS[i+1],r.y,r.z+inner*SIN[i+1]).color(color);
+     v.vertex(mat,r.x+outer*COS[i+step],r.y,r.z+outer*SIN[i+step]).color(color);
+     v.vertex(mat,r.x+inner*COS[i+step],r.y,r.z+inner*SIN[i+step]).color(color);
     }
    }
    buffers.draw();

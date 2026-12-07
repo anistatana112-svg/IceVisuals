@@ -30,13 +30,14 @@ public final class IceVisualsClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         savedSettings = IceSettings.load();
         settings = IceSettings.locked(savedSettings);
-        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.2.5: browser authentication required");
+        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.2.6: browser authentication required");
         PlusAccess.init();
         CosmeticWorldRenderer.init();
         TrailEffect.init();
         WorldParticles.init();
         BurstEffects.init();
         GameRecorder.init();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(OptimizationProfile::restore);
         updates = new UpdateChecker();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommandManager.literal("icevisuals")
@@ -54,7 +55,7 @@ public final class IceVisualsClient implements ClientModInitializer {
             syncModuleAccess(client);
             handleMenuKey(client);
             OptimizationProfile.tick(client,settings);
-            PcAnalysis.tick(client,settings);
+            NearHud.tick(client,settings);
             CommunityClient.tick(client,settings);
             ShoulderPets.tick(client);
             KeybindHud.tick(client,settings);
@@ -85,7 +86,6 @@ public final class IceVisualsClient implements ClientModInitializer {
             modulesUnlocked=false;
             // Undo changes to vanilla settings and clear pending visual effects.
             OptimizationProfile.tick(client,settings);
-            PcAnalysis.tick(client,settings);
         }
         org.slf4j.LoggerFactory.getLogger("IceVisuals").info("Modules {}",allowed?"unlocked":"locked; Community/RPC preferences preserved");
     }

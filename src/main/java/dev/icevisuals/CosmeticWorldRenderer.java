@@ -20,12 +20,12 @@ final class CosmeticWorldRenderer {
  record Instance(List<Face> mesh,Matrix4f transform){}
  private static volatile List<Instance> frame=List.of();
  private static final List<List<Face>> HEADS=new ArrayList<>(),LEFT=new ArrayList<>(),RIGHT=new ArrayList<>();
- private static List<Face> CAPE=List.of();
+ private static List<Face> CAPE=List.of(),CAPE_HALF=List.of(),CAPE_LOW=List.of();
  private static BufferAllocator allocator;
  private static VertexConsumerProvider.Immediate buffers;
  static void init(){
  ShoulderPets.init();
- CAPE=HolidayCosmetics.cape();
+ CAPE=HolidayCosmetics.cape(1);CAPE_HALF=HolidayCosmetics.cape(2);CAPE_LOW=HolidayCosmetics.cape(4);
  for(int i=0;i<HolidayCosmetics.HEAD_COUNT;i++){var mesh=new ArrayList<Face>();headMesh(mesh,new Matrix4f(),i);HEADS.add(List.copyOf(mesh));}
  for(int i=0;i<5;i++){var l=new ArrayList<Face>();var r=new ArrayList<Face>();styledWing(l,new Matrix4f(),-1,i);mirror(l,r);LEFT.add(List.copyOf(l));RIGHT.add(List.copyOf(r));}
 
@@ -34,11 +34,12 @@ final class CosmeticWorldRenderer {
  });
  WorldRenderEvents.END_EXTRACTION.register(ctx->{
  var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;
- if(!IceVisualsClient.modulesEnabled()||m.player==null||m.world==null||s==null){frame=List.of();return;}
+ if(!IceVisualsClient.modulesEnabled()||m.player==null||m.world==null||s==null||(!s.communityEnabled&&(!PlusAccess.active()||(!s.cosmeticWings&&s.shoulderPet<0&&!s.portraitCape)))){frame=List.of();return;}
+ int radius=FrameBudget.cosmeticDistance();
  float t=ctx.tickCounter().getTickProgress(false);var cam=ctx.camera().getCameraPos();var faces=new ArrayList<Instance>();
- for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showWings=p==m.player?PlusAccess.active()&&s.cosmeticWings:remote!=null&&remote.wings();int pet=p==m.player?(PlusAccess.active()?s.shoulderPet:-1):remote!=null&&remote.badge()>=0?remote.pet():-1;boolean cape=p==m.player?PlusAccess.active()&&s.portraitCape:remote!=null&&remote.cape();if(!showWings&&pet<0&&!cape)continue;var pos=p.getLerpedPos(t);
+ for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>radius*radius||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showWings=p==m.player?PlusAccess.active()&&s.cosmeticWings:remote!=null&&remote.wings();int pet=p==m.player?(PlusAccess.active()?s.shoulderPet:-1):remote!=null&&remote.badge()>=0?remote.pet():-1;boolean cape=p==m.player?PlusAccess.active()&&s.portraitCape:remote!=null&&remote.cape();if(!showWings&&pet<0&&!cape)continue;var pos=p.getLerpedPos(t);
  var root=new Matrix4f().translation((float)(pos.x-cam.x),(float)(pos.y-cam.y),(float)(pos.z-cam.z));
- if(cape){float motion=(float)Math.min(1,p.getVelocity().horizontalLength()*5);var back=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.23f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.22f).rotateX(.10f+motion*.65f+(float)Math.sin((p.age+t)*.12)*.04f);faces.add(new Instance(CAPE,back));}
+ if(cape){float motion=(float)Math.min(1,p.getVelocity().horizontalLength()*5);var back=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.23f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.22f).rotateX(.10f+motion*.65f+(float)Math.sin((p.age+t)*.12)*.04f);double d=p.squaredDistanceTo(m.player);int detail=FrameBudget.level();var capeMesh=detail>=3||d>32*32?CAPE_LOW:detail>=1||d>16*16?CAPE_HALF:CAPE;faces.add(new Instance(capeMesh,back));}
  if(pet>=0){var shoulder=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.20f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(.51f,0,0).scale(.40f);ShoulderPets.append(faces,shoulder,pet,p,t);}
  if(showWings){
   var body=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.38f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.17f);

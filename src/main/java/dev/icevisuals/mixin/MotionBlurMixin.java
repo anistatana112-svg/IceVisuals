@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class MotionBlurMixin {
     @Inject(method="render",at=@At("HEAD"),require=1)
     private void ice$beforeFrame(RenderTickCounter counter,boolean tick,CallbackInfo ci){
+        dev.icevisuals.FrameBudget.sample();
         MotionBlur.beforeFrame();
     }
     @Inject(method="renderWorld",at=@At("TAIL"),require=1)

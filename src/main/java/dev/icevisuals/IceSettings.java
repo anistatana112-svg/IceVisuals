@@ -31,6 +31,7 @@ public final class IceSettings {
  public boolean inventoryHud=false,inventoryHotbar=false;
  public boolean recordingEnabled=true;
     public boolean optimization=false; public int optimizationDistance=8;
+    public boolean adaptiveFps=true;
  public boolean crosshairEditor=false,memoryManager=false,maceHelper=false,damagerHelper=false; public int crosshairSize=5,crosshairGap=3,crosshairColor=0xFF9CE8FF;
     public String discordApplicationId=""; public String discordImageKey="icevisuals"; public boolean discordRpc=true;
     public java.util.Map<String,int[]> positions=new java.util.HashMap<>();
@@ -71,7 +72,7 @@ public final class IceSettings {
     static IceSettings locked(IceSettings stored) {
         IceSettings s = new IceSettings();
         s.lockedRuntime=true;
-        s.watermark=false; s.fullGamma=false; s.autoAnalysis=false; s.chunkOptimizer=false;
+        s.adaptiveFps=false; s.watermark=false; s.fullGamma=false; s.autoAnalysis=false; s.chunkOptimizer=false;
         s.keybindHud=false; s.handAnimations=false; s.trails=false; s.cosmeticCrown=false; s.cosmeticWings=false;
         s.smallOffhand=false; s.noFire=false; s.killEffect=false; s.totemEffect=false; s.optimization=false;
         s.crosshairEditor=false; s.memoryManager=false; s.maceHelper=false; s.damagerHelper=false;

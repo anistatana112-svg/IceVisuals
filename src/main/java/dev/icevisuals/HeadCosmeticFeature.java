@@ -18,7 +18,7 @@ final class HeadCosmeticFeature extends FeatureRenderer<PlayerEntityRenderState,
         if(!(mc.world.getEntityById(state.id) instanceof PlayerEntity player)||player.isInvisible())return;
         int style;
         if(player==mc.player){if(!PlusAccess.active()||!settings.cosmeticCrown)return;style=settings.headStyle;}
-        else {var remote=settings.communityEnabled?CommunityClient.cosmetic(player.getUuid()):null;if(remote==null||!remote.crown())return;style=remote.headStyle();}
+        else {int radius=FrameBudget.cosmeticDistance();if(player.squaredDistanceTo(mc.player)>radius*radius)return;var remote=settings.communityEnabled?CommunityClient.cosmetic(player.getUuid()):null;if(remote==null||!remote.crown())return;style=remote.headStyle();}
         var mesh=CosmeticWorldRenderer.head(style);
         matrices.push();
         try{
