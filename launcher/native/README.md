@@ -1,4 +1,4 @@
-# IceVisuals Launcher 2.0.0 — Neon Ice
+# IceVisuals Launcher 2.0.1 — Neon Ice
 Native Windows WPF, .NET 8 self-contained x64 executable. No PowerShell process at runtime.
 The application icon and UI use the supplied IceVisuals logo. The winter landscape is original voxel-style illustration generated specifically for this launcher.
 

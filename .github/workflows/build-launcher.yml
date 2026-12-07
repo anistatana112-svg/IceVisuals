@@ -31,15 +31,16 @@ jobs:
             Get-Content (Join-Path $env:TEMP 'icevisuals-launcher-selftest.txt') -ErrorAction SilentlyContinue
             throw "Self-test failed: $($p.ExitCode)"
           }
-          if(!(Test-Path $preview)){throw 'Preview missing'}
+          if(!(Test-Path $preview) -or !(Test-Path dist/IceVisuals-Launcher-settings.png)){throw 'Preview missing'}
           $hash=(Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
           "$hash  IceVisuals-Launcher.exe" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-Launcher-2.0.0-Windows
+          name: IceVisuals-Launcher-2.0.1-Windows
           path: |
             launcher/native/dist/IceVisuals-Launcher.exe
             launcher/native/dist/IceVisuals-Launcher-preview.png
+            launcher/native/dist/IceVisuals-Launcher-settings.png
             launcher/native/dist/SHA256SUMS.txt
           if-no-files-found: error
       - name: Publish launcher separately from mod
@@ -48,9 +49,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag='launcher-v2.0.0'
+          $tag='launcher-v2.0.1'
           gh release view $tag *> $null
           if($LASTEXITCODE -ne 0){
-            gh release create $tag dist/IceVisuals-Launcher.exe dist/IceVisuals-Launcher-preview.png dist/SHA256SUMS.txt --target $env:GITHUB_SHA --title 'IceVisuals Launcher 2.0.0 — Neon Ice' --notes 'Нативное Windows-приложение без PowerShell. Новый зимний интерфейс, оригинальный логотип, обновление IceVisuals, установки, скины, настройки, русский и английский. Прямой Microsoft-вход требует одобренного Client ID; без него доступен официальный Minecraft Launcher.' --latest=false
+            gh release create $tag dist/IceVisuals-Launcher.exe dist/IceVisuals-Launcher-preview.png dist/IceVisuals-Launcher-settings.png dist/SHA256SUMS.txt --target $env:GITHUB_SHA --title 'IceVisuals Launcher 2.0.1 — Frost UI' --notes 'Обновлённый ледяной интерфейс: тёмные скруглённые списки, поля ввода, кнопки, выделение выбранных значений, единые карточки и индикатор загрузки. Исправлена читаемость списка оперативной памяти и версии. Установка и авторизация не изменены.' --latest=false
             if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
           } else {throw 'Release already exists; use a new version.'}

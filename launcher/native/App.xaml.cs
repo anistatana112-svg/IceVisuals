@@ -16,8 +16,20 @@ public partial class App : Application
                 if(e.Args.Length>1){
                     var root=(FrameworkElement)window.Content;
                     root.Measure(new Size(1280,720));root.Arrange(new Rect(0,0,1280,720));root.UpdateLayout();
-                    var bmp=new RenderTargetBitmap(1280,720,96,96,PixelFormats.Pbgra32);bmp.Render(root);
-                    var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));using var file=File.Create(e.Args[1]);png.Save(file);
+                    void Capture(string path){
+                        var bmp=new RenderTargetBitmap(1280,720,96,96,PixelFormats.Pbgra32);bmp.Render(root);
+                        var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));using var file=File.Create(path);png.Save(file);
+                    }
+                    Capture(e.Args[1]);
+                    window.PreviewSettings();root.Measure(new Size(1280,720));root.Arrange(new Rect(0,0,1280,720));root.UpdateLayout();
+                    var ram=(System.Windows.Controls.ComboBox)window.FindName("Ram");
+                    var field=(System.Windows.Controls.TextBox)window.FindName("ClientId");
+                    ram.ApplyTemplate();field.ApplyTemplate();
+                    if(ram.Template.FindName("PART_Popup",ram) is not System.Windows.Controls.Primitives.Popup ||
+                       ram.Template.FindName("DropToggle",ram) is not System.Windows.Controls.Primitives.ToggleButton ||
+                       field.Template.FindName("PART_ContentHost",field) is not System.Windows.Controls.ScrollViewer ||
+                       ram.Items.Count!=7)throw new System.Exception("Rounded settings templates missing");
+                    Capture(Path.Combine(Path.GetDirectoryName(e.Args[1])!,"IceVisuals-Launcher-settings.png"));
                 }
                 Shutdown(0);return;
             }

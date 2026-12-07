@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     {
         try{using var cts=new CancellationTokenSource(TimeSpan.FromSeconds(22));latest=(await Installer.Latest(cts.Token)).Version;}catch{}VersionText();
     }
+    internal void PreviewSettings()=>Page(SettingsPage);
     void Page(FrameworkElement selected)
     {
         foreach(var view in new FrameworkElement[]{HomePage,InstallPage,SkinPage,SettingsPage})view.Visibility=view==selected?Visibility.Visible:Visibility.Collapsed;
