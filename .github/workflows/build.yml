@@ -23,12 +23,17 @@ jobs:
           set -euo pipefail
           mkdir -p src/main/resources/assets/icevisuals
           curl --fail --silent --show-error --retry 4 --retry-delay 4 --max-time 25 https://icevisualss.pages.dev/api/browser-key | jq -er 'select(.algorithm=="Ed25519") | .key | select(test("^[A-Za-z0-9_-]{43}$"))' > src/main/resources/assets/icevisuals/auth-public-key.txt
+      - name: Test recording container
+        run: |
+          mkdir -p /tmp/ice-record-test
+          javac -d /tmp/ice-record-test src/main/java/dev/icevisuals/AviRecording.java tools/recording/AviRecordingTest.java
+          java -Djava.awt.headless=true -cp /tmp/ice-record-test dev.icevisuals.AviRecordingTest
       - name: Build and protect Fabric mod
         run: gradle --no-daemon build protectRelease
       - name: Verify protected release contents
         run: |
           set -euo pipefail
-          file=build/protected/IceVisuals-Free-1.2.2.jar
+          file=build/protected/IceVisuals-Free-1.2.3.jar
           jar tf "$file" > /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/IceVisualsClient.class' /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/mixin/TabMixin.class' /tmp/icevisuals-protected.txt
@@ -42,6 +47,7 @@ jobs:
           grep -Fx 'assets/icevisuals/portrait-cape.png.b64' /tmp/icevisuals-protected.txt
           grep -Fx 'assets/icevisuals/media.ps1' /tmp/icevisuals-protected.txt
           grep -E 'META-INF/jars/.*jlayer.*[.]jar$' /tmp/icevisuals-protected.txt
+          grep -Fx 'dev/icevisuals/mixin/RecorderMixin.class' /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/mixin/CustomSoundMixin.class' /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/mixin/BodyGlowMixin.class' /tmp/icevisuals-protected.txt
           grep -Fx 'assets/icevisuals/textures/gui/rounded_masks.png.mcmeta' /tmp/icevisuals-protected.txt
@@ -52,20 +58,20 @@ jobs:
           sha256sum "$file"
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-Free-1.2.2-Fabric-1.21.11
-          path: build/protected/IceVisuals-Free-1.2.2.jar
+          name: IceVisuals-Free-1.2.3-Fabric-1.21.11
+          path: build/protected/IceVisuals-Free-1.2.3.jar
           if-no-files-found: error
-      - name: Publish protected Free v1.2.2
+      - name: Publish protected Free v1.2.3
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=free-v1.2.2
-          file=build/protected/IceVisuals-Free-1.2.2.jar
-          notes="Minecraft 1.21.11 / Fabric / Java 21. Три новогодние 3D-шапки, плащ с фото, обновлённая синхронизация Community и Custom Sounds через звуковой движок Minecraft с выбором ID событий."
+          tag=free-v1.2.3
+          file=build/protected/IceVisuals-Free-1.2.3.jar
+          notes="Minecraft 1.21.11 / Fabric / Java 21. Новый модуль Откат: F9 начинает и останавливает локальную запись игры. AVI/MJPEG до 720p, 20 FPS, без звука. Папка config/icevisuals/recordings."
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" "$file" --target "${GITHUB_SHA}" --title "IceVisuals Free v1.2.2" --notes "$notes" --latest
+            gh release create "$tag" "$file" --target "${GITHUB_SHA}" --title "IceVisuals Free v1.2.3" --notes "$notes" --latest
           else
             previous=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$tag" --jq .object.sha)
             if [ "$previous" != "${GITHUB_SHA}" ]; then

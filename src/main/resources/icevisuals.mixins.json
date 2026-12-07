@@ -15,7 +15,8 @@
     "MusicChatMixin",
     "BodyGlowMixin",
     "BodyGlowColorMixin",
-    "CustomSoundMixin"
+    "CustomSoundMixin",
+    "RecorderMixin"
   ],
   "injectors": {
     "defaultRequire": 0

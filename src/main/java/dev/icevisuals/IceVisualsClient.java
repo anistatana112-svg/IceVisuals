@@ -30,12 +30,13 @@ public final class IceVisualsClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         savedSettings = IceSettings.load();
         settings = IceSettings.locked(savedSettings);
-        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.1.1: browser authentication required");
+        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.2.3: browser authentication required");
         PlusAccess.init();
         CosmeticWorldRenderer.init();
         TrailEffect.init();
         WorldParticles.init();
         BurstEffects.init();
+        GameRecorder.init();
         updates = new UpdateChecker();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommandManager.literal("icevisuals")
@@ -57,6 +58,7 @@ public final class IceVisualsClient implements ClientModInitializer {
             CommunityClient.tick(client,settings);
             ShoulderPets.tick(client);
             KeybindHud.tick(client,settings);
+            GameRecorder.tick(client,settings);
             TrailEffect.tick(client,settings);
             CombatEffects.tick(client,settings);
             BurstEffects.tick(client,settings);
@@ -113,6 +115,7 @@ public final class IceVisualsClient implements ClientModInitializer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!modulesEnabled() || mc.player == null || mc.options.hudHidden) return;
         int sw = mc.getWindow().getScaledWidth();
+        GameRecorder.render(ctx,mc);
         ExtraVisuals.render(ctx, mc, settings);
         CombatEffects.render(ctx,mc,settings);
         InventoryHud.render(ctx,mc,settings);

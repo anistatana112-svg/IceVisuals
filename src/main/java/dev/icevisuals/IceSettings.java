@@ -29,6 +29,7 @@ public final class IceSettings {
  public java.util.Map<String,Float> scales=new java.util.HashMap<>();
  public boolean killEffect=false,totemEffect=false; public int totemStyle=0,killStyle=0;
  public boolean inventoryHud=false,inventoryHotbar=false;
+ public boolean recordingEnabled=true;
     public boolean optimization=false; public int optimizationDistance=8;
  public boolean crosshairEditor=false,memoryManager=false,maceHelper=false,damagerHelper=false; public int crosshairSize=5,crosshairGap=3,crosshairColor=0xFF9CE8FF;
     public String discordApplicationId=""; public String discordImageKey="icevisuals"; public boolean discordRpc=true;
@@ -76,7 +77,7 @@ public final class IceSettings {
         s.damageNumbers=false; s.hitParticles=false; s.criticalEffect=false; s.autumn=false; s.weather=false;
         s.blockOverlay=false; s.hitboxHelpers=false; s.pvpSave=false; s.customSky=false; s.music=false;
         s.trajectories=false; s.armor=false; s.target=false; s.cooldown=false; s.snow=false; s.fakeName=false;
-        s.updateNotifications=false;
+        s.updateNotifications=false;s.recordingEnabled=false;
         // Keep voluntary service preferences, not any other module or HUD transform.
         s.communityEnabled=stored.communityEnabled; s.discordRpc=stored.discordRpc;
         s.discordApplicationId=stored.discordApplicationId; s.discordImageKey=stored.discordImageKey;
