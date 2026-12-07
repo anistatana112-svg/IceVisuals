@@ -13,6 +13,10 @@ final class MediaStatus {
     private static volatile Snapshot snapshot=new Snapshot("","","","",0,0,0,0,false,false,false,false);
     private record Snapshot(String app,String title,String artist,String state,long position,long start,long end,long sampled,boolean seek,boolean previous,boolean next,boolean toggle){}
     private static final ExecutorService WORK=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"IceVisuals-media");t.setDaemon(true);return t;});
+    private static final ExecutorService ART=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"IceVisuals-artwork");t.setDaemon(true);return t;});
+    private static final ArtworkCache ARTWORK=new ArtworkCache();
+    private static boolean artBusy;
+    private static long nextArtwork;
     private static final ExecutorService READ=Executors.newCachedThreadPool(r->{Thread t=new Thread(r,"IceVisuals-media-output");t.setDaemon(true);return t;});
     private static volatile long next;
     private static volatile boolean busy,commandPending;
@@ -33,8 +37,9 @@ final class MediaStatus {
         if(!windows()){state="Требуется Windows";return;}
         busy=true;next=System.currentTimeMillis()+3000;
         WORK.execute(()->{try{query();}catch(Exception e){
-            snapshot=new Snapshot("","","","",0,0,0,0,false,false,false,false);
-            title="Медиасеанс недоступен";artist="";state="См. latest.log";cover="";
+            // Temporary bridge failures must not erase an already confirmed track and cover.
+            if(snapshot.app.isEmpty()){title="Медиасеанс недоступен";artist="";state="См. latest.log";}
+            next=System.currentTimeMillis()+1000;
             LoggerFactory.getLogger("IceVisuals").warn("Windows media query failed",e);
         }finally{busy=false;}});
     }
@@ -55,23 +60,43 @@ final class MediaStatus {
     }
     private static void query() throws Exception{
         var lines=run(java.util.Map.of());
-        boolean received=false;String raw="",album="";
+        Snapshot updated=null;String raw="",album="";
         for(String line:lines){
             if(line.startsWith("ICE_MEDIA:")){
                 JsonObject d=JsonParser.parseString(line.substring(10)).getAsJsonObject();album=str(d,"album");
-                var updated=new Snapshot(str(d,"app"),str(d,"title"),str(d,"artist"),str(d,"state"),number(d,"position"),number(d,"start"),number(d,"end"),System.currentTimeMillis(),flag(d,"seek"),flag(d,"previous"),flag(d,"next"),flag(d,"toggle"));
-                if(!updated.title.equals(title)||!updated.artist.equals(artist)||!updated.app.equals(snapshot.app))cover="";
-                snapshot=updated;title=updated.title;artist=updated.artist;state=updated.state;received=true;
+                updated=new Snapshot(str(d,"app"),str(d,"title"),str(d,"artist"),str(d,"state"),number(d,"position"),number(d,"start"),number(d,"end"),System.currentTimeMillis(),flag(d,"seek"),flag(d,"previous"),flag(d,"next"),flag(d,"toggle"));
             }else if(line.startsWith("ICE_COVER:"))raw=line.substring(10);
             else if(line.startsWith("ICE_COVER_ERROR:"))LoggerFactory.getLogger("IceVisuals").debug("Album cover: {}",line.substring(16));
         }
-        if(!received)throw new IllegalStateException("No media payload: "+String.join(" ",lines).substring(0,Math.min(1000,String.join(" ",lines).length())));
+        if(updated==null)throw new IllegalStateException("No media payload");
+        ArtworkCache.Track key=new ArtworkCache.Track(updated.app,updated.title,updated.artist,album);
+        publishTrack(updated,key);
         String image=CoverArt.prepare(raw);
-        if(!image.isBlank())cover=image;
-        else if(IceVisualsClient.settings.catalogArtwork&&!artist.isBlank()){
-            String fallback=CoverArt.prepare(CatalogArtwork.lookup(title,artist,album));
-            if(IceVisualsClient.settings.catalogArtwork&&!fallback.isBlank())cover=fallback;
-        }
+        if(!image.isBlank()&&!key.app().isBlank())publishNative(key,image);
+        else requestCatalog(key);
+    }
+    private static synchronized void publishTrack(Snapshot updated,ArtworkCache.Track key){
+        if(ARTWORK.select(key))nextArtwork=0;
+        cover=ARTWORK.current(IceVisualsClient.settings.catalogArtwork);
+        snapshot=updated;title=updated.title;artist=updated.artist;state=updated.state;
+    }
+    private static synchronized void publishNative(ArtworkCache.Track key,String image){
+        ARTWORK.put(key,image,true);
+        cover=ARTWORK.current(IceVisualsClient.settings.catalogArtwork);
+    }
+    private static synchronized void requestCatalog(ArtworkCache.Track key){
+        if(!IceVisualsClient.settings.catalogArtwork||key.app().isBlank()||key.artist().isBlank()||key.title().isBlank()||!cover.isBlank()||artBusy||System.currentTimeMillis()<nextArtwork)return;
+        artBusy=true;nextArtwork=System.currentTimeMillis()+15000;
+        ART.execute(()->{
+            String image="";
+            try{image=CoverArt.prepare(CatalogArtwork.lookup(key.title(),key.artist(),key.album()));}
+            catch(Exception e){LoggerFactory.getLogger("IceVisuals").debug("Artwork lookup failed",e);}
+            finally{synchronized(MediaStatus.class){
+                artBusy=false;
+                if(!image.isBlank()&&IceVisualsClient.settings.catalogArtwork)ARTWORK.put(key,image,false);
+                cover=ARTWORK.current(IceVisualsClient.settings.catalogArtwork);
+            }}
+        });
     }
     private static java.util.List<String> run(java.util.Map<String,String> env) throws Exception{
         if(script==null)try(var in=MediaStatus.class.getResourceAsStream("/assets/icevisuals/media.ps1")){

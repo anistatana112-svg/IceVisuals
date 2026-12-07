@@ -16,12 +16,13 @@ import javax.imageio.ImageIO;
 final class CoverArt {
     private static final Identifier ID=Identifier.of("icevisuals","media_cover");
     private static String last="";
+    private static long retryTextureAt;
     private static boolean ready;
     private static final int SIZE=192;
     private static String rawLast="", pngLast="";
 
     // Decode and resample on the media worker, never during a HUD frame.
-    static String prepare(String raw) {
+    static synchronized String prepare(String raw) {
         if(raw.isEmpty())return "";
         if(raw.equals(rawLast))return pngLast;
         rawLast=raw;
@@ -70,15 +71,13 @@ final class CoverArt {
 
     static void draw(DrawContext c,MinecraftClient m,int x,int y) {
         String data=MediaStatus.cover;
-        if(!data.equals(last)){
-            last=data;
-            if(ready)m.getTextureManager().destroyTexture(ID);
-            ready=false;
-            if(!data.isBlank())try{
+        if(!data.equals(last)&&System.currentTimeMillis()>=retryTextureAt){
+            if(data.isBlank()){if(ready)m.getTextureManager().destroyTexture(ID);ready=false;last="";}
+            else try{
                 var image=NativeImage.read(new ByteArrayInputStream(Base64.getDecoder().decode(data)));
                 m.getTextureManager().registerTexture(ID,new NativeImageBackedTexture(()->"IceVisuals cover",image));
-                ready=true;
-            }catch(Exception e){org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Artwork texture failed",e);}
+                ready=true;last=data;retryTextureAt=0;
+            }catch(Exception e){ready=false;retryTextureAt=System.currentTimeMillis()+1000;org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Artwork texture failed",e);}
         }
         if(ready)c.drawTexture(RenderPipelines.GUI_TEXTURED,ID,x,y,0f,0f,38,38,SIZE,SIZE,SIZE,SIZE);
         else{

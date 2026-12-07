@@ -20,17 +20,18 @@ final class CatalogArtwork {
         lastArtist=artist;
         lastAlbum=album;
         cached="";
-        retryAt=now+120_000;
+        retryAt=now+15000;
         try {
-            String query=URLEncoder.encode(artist+" "+title,StandardCharsets.UTF_8);
+            String query=URLEncoder.encode(ArtworkMatch.primary(artist)+" "+title,StandardCharsets.UTF_8);
             URI search=URI.create("https://itunes.apple.com/search?entity=song&limit=12&term="+query);
             var results=JsonParser.parseString(new String(read(search,256_000),StandardCharsets.UTF_8))
                     .getAsJsonObject().getAsJsonArray("results");
             JsonObject best=null;int bestScore=-1;
             for(var item:results) {
                 JsonObject track=item.getAsJsonObject();
-                if(!matches(track,"artistName",artist) || !matches(track,"trackName",title) || !track.has("artworkUrl100")) continue;
-                int score=album.isBlank()?0:matches(track,"collectionName",album)?10:0;
+                if(!track.has("artworkUrl100")||!track.has("artistName")||!track.has("trackName"))continue;
+                int score=ArtworkMatch.score(title,artist,album,track.get("trackName").getAsString(),track.get("artistName").getAsString(),track.has("collectionName")?track.get("collectionName").getAsString():"");
+                if(score<0)continue;
                 if(score>bestScore){best=track;bestScore=score;}
             }
             if(best!=null){
@@ -42,12 +43,6 @@ final class CatalogArtwork {
         }
         return cached;
     }
-
-    private static boolean matches(JsonObject track,String field,String expected) {
-        return track.has(field) && normalized(expected).equals(normalized(track.get(field).getAsString()));
-    }
-
-    private static String normalized(String s){return java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFKC).toLowerCase(java.util.Locale.ROOT).replace('ё','е').replaceAll("[\\p{Punct}\\p{P}\\s]+"," ").strip();}
 
     private static byte[] read(URI uri,int max) throws IOException {
         var connection=(java.net.HttpURLConnection)uri.toURL().openConnection();

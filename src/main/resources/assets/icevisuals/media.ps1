@@ -128,15 +128,30 @@ function Get-Cover($thumbnail) {
     } finally { try { $stream.Dispose() } catch {} }
 }
 $cover = ''
+# Thumbnail metadata often arrives separately from the title on a track change.
+# Retry the current session with freshly retrieved properties, and allow another
+# session (including the same app) only when its track metadata matches.
+function Same-Track($other) {
+    return ($null -ne $other -and $other.Title -eq $media.Title -and $other.Artist -eq $media.Artist -and
+        (-not $other.AlbumTitle -or -not $media.AlbumTitle -or $other.AlbumTitle -eq $media.AlbumTitle))
+}
 try { $cover = Get-Cover $media.Thumbnail } catch { 'ICE_COVER_ERROR:' + $_.Exception.Message }
-# Sometimes the current media session omits the thumbnail but the matching
-# application/browser session exposes it. Never use another track's artwork.
+if (-not $cover -and $media.Title) {
+    foreach ($delay in @(150,400)) {
+        Start-Sleep -Milliseconds $delay
+        try {
+            $fresh = Await ($session.TryGetMediaPropertiesAsync()) $mediaType
+            if (-not (Same-Track $fresh)) { break }
+            if ($fresh.Thumbnail) { $cover = Get-Cover $fresh.Thumbnail }
+            if ($cover) { break }
+        } catch { 'ICE_COVER_ERROR:' + $_.Exception.Message }
+    }
+}
 if (-not $cover -and $media.Title) {
     foreach ($candidate in $manager.GetSessions()) {
-        if ($candidate.SourceAppUserModelId -eq $session.SourceAppUserModelId) { continue }
         try {
             $other = Await ($candidate.TryGetMediaPropertiesAsync()) $mediaType
-            if ($other.Title -eq $media.Title -and $other.Artist -eq $media.Artist -and $other.Thumbnail) {
+            if ((Same-Track $other) -and $other.Thumbnail) {
                 $cover = Get-Cover $other.Thumbnail
                 if ($cover) { break }
             }
