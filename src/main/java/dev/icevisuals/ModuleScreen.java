@@ -155,7 +155,7 @@ final class ModuleScreen extends Screen {
  }
  if(selected==43){
   IceUi.label(c,textRenderer,"F9 — начало / остановка записи",x+12,y+120,w-24,IceUi.TEXT);
-  IceUi.label(c,textRenderer,"AVI • адаптивный захват • без звука",x+12,y+135,w-24,IceUi.MUTED);
+  IceUi.label(c,textRenderer,s.recordingMode==2?"AVI • GPU до 540p • без звука":"AVI • адаптивный захват • без звука",x+12,y+135,w-24,IceUi.MUTED);
   IceUi.label(c,textRenderer,GameRecorder.status(),x+12,y+150,w-24,IceUi.accent());
   if(btn(c,"Режим: "+new String[]{"Авто","PvP / слабый ПК","Макс. FPS"}[s.recordingMode],x+12,y+166,Math.min(190,w-24),mx,my,click)){s.recordingMode=(s.recordingMode+1)%3;s.save();}
   if(btn(c,"Открыть папку записей",x+12,y+190,Math.min(190,w-24),mx,my,click))GameRecorder.openFolder();
