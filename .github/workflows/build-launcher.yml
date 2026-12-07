@@ -25,14 +25,14 @@ jobs:
       - name: Validate native interface
         shell: powershell
         run: |
+          $source = Get-Content -Raw -Encoding UTF8 ui.ps1
           $tokens=$null; $errors=$null
-          [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path (Get-Location) 'ui.ps1'),[ref]$tokens,[ref]$errors)
+          [void][System.Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
           if($errors.Count){$errors | Format-List;throw 'PowerShell syntax invalid'}
           Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
-          $script = Get-Content -Raw -Encoding UTF8 ui.ps1
-          $start=$script.IndexOf('<Window')
-          $end=$script.IndexOf('</Window>')+9
-          [xml]$x=$script.Substring($start,$end-$start)
+          $start=$source.IndexOf('<Window')
+          $end=$source.IndexOf('</Window>')+9
+          [xml]$x=$source.Substring($start,$end-$start)
           $reader=[System.Xml.XmlNodeReader]::new($x)
           $window=[Windows.Markup.XamlReader]::Load($reader)
           foreach($name in @('Install','Play','RAM','Latest','Status')){if(-not $window.FindName($name)){throw "Missing control $name"}}
