@@ -32,6 +32,10 @@ public final class PlusAccess {
  public static boolean active(){return linked()&&now()<expires&&System.nanoTime()-plusNanos<0;}
  public static String status(){return linked()?nick+" • "+(active()?"Plus":"Free")+" • "+Math.max(0,Math.min(lease-now(),(leaseNanos-System.nanoTime())/1000000000L))+" сек.":status;}
  public static String proof(){return active()?communityProof:"";}
+ // Sent only to the existing first-party HTTPS Community endpoint, never to Mojang.
+ static synchronized void communityAuth(JsonObject body){
+  if(linked()&&!playToken.isEmpty()){body.addProperty("accountToken",playToken);body.addProperty("hwid",hwid);}
+ }
  public static String badge(){var s=IceVisualsClient.settings;return active()&&s!=null?new String[]{"❄","✦","◆"}[Math.floorMod(s.plusBadge,3)]:"";}
  static void init(){
   try{
@@ -116,7 +120,7 @@ public final class PlusAccess {
   JsonObject body=new JsonObject();body.addProperty("hwid",hwid);body.addProperty("playing",playing);
   playBusy=true;retryPlayAfter=0;reportedPlaying=playing;nextPlayPing=System.nanoTime()+30_000_000_000L;
   try{var request=HttpRequest.newBuilder(URI.create(Endpoints.get("playtime"))).timeout(Duration.ofSeconds(10)).header("Content-Type","application/json").header("Authorization","Bearer "+token).POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
-   PLAY_HTTP.sendAsync(request,HttpResponse.BodyHandlers.ofString()).whenComplete((response,error)->{synchronized(PlusAccess.class){playBusy=false;if(!playToken.equals(token))return;if(error!=null||response.statusCode()!=200){communityProof="";if(error==null&&response.statusCode()==401){clear();return;}retryPlayAfter=nextPlayPing=System.nanoTime()+15_000_000_000L;if(!playing)reportedPlaying=true;}else{try{var data=JsonParser.parseString(response.body()).getAsJsonObject();String proof=data.has("proof")?data.get("proof").getAsString():"";communityProof=proof.matches("[a-f0-9]{64}\\.[0-9]{10}\\.[a-f0-9]{64}")?proof:"";}catch(Exception ex){communityProof="";}}}});
+   PLAY_HTTP.sendAsync(request,HttpResponse.BodyHandlers.ofString()).whenComplete((response,error)->{synchronized(PlusAccess.class){playBusy=false;if(!playToken.equals(token))return;if(error!=null||response.statusCode()!=200){if(error==null&&response.statusCode()==401){clear();return;}retryPlayAfter=nextPlayPing=System.nanoTime()+15_000_000_000L;if(!playing)reportedPlaying=true;}else{try{var data=JsonParser.parseString(response.body()).getAsJsonObject();String proof=data.has("proof")?data.get("proof").getAsString():"";communityProof=proof.matches("[a-f0-9]{64}\\.[0-9]{10}\\.[a-f0-9]{64}")?proof:"";}catch(Exception ex){communityProof="";}}}});
   }catch(RuntimeException ex){playBusy=false;retryPlayAfter=nextPlayPing=System.nanoTime()+15_000_000_000L;if(!playing)reportedPlaying=true;}
  }
 }

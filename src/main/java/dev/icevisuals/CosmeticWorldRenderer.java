@@ -1,5 +1,7 @@
 package dev.icevisuals;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.*;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -27,18 +29,17 @@ final class CosmeticWorldRenderer {
  for(int i=0;i<HolidayCosmetics.HEAD_COUNT;i++){var mesh=new ArrayList<Face>();headMesh(mesh,new Matrix4f(),i);HEADS.add(List.copyOf(mesh));}
  for(int i=0;i<5;i++){var l=new ArrayList<Face>();var r=new ArrayList<Face>();styledWing(l,new Matrix4f(),-1,i);mirror(l,r);LEFT.add(List.copyOf(l));RIGHT.add(List.copyOf(r));}
 
+ LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type,renderer,helper,context)->{
+  if(renderer instanceof PlayerEntityRenderer<?> player)helper.register(new HeadCosmeticFeature(player));
+ });
  WorldRenderEvents.END_EXTRACTION.register(ctx->{
  var m=MinecraftClient.getInstance();var s=IceVisualsClient.settings;
  if(!IceVisualsClient.modulesEnabled()||m.player==null||m.world==null||s==null){frame=List.of();return;}
  float t=ctx.tickCounter().getTickProgress(false);var cam=ctx.camera().getCameraPos();var faces=new ArrayList<Instance>();
- for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showCrown=p==m.player?PlusAccess.active()&&s.cosmeticCrown:remote!=null&&remote.crown(),showWings=p==m.player?PlusAccess.active()&&s.cosmeticWings:remote!=null&&remote.wings();int pet=p==m.player?(PlusAccess.active()?s.shoulderPet:-1):remote!=null&&remote.badge()>=0?remote.pet():-1;boolean cape=p==m.player?PlusAccess.active()&&s.portraitCape:remote!=null&&remote.cape();if(!showCrown&&!showWings&&pet<0&&!cape)continue;var pos=p.getLerpedPos(t);
+ for(var p:m.world.getPlayers()){if(p.isInvisible()||p.isSpectator()||p.squaredDistanceTo(m.player)>4096||(p==m.player&&m.options.getPerspective().isFirstPerson()))continue;var remote=s.communityEnabled?CommunityClient.cosmetic(p.getUuid()):null;boolean showWings=p==m.player?PlusAccess.active()&&s.cosmeticWings:remote!=null&&remote.wings();int pet=p==m.player?(PlusAccess.active()?s.shoulderPet:-1):remote!=null&&remote.badge()>=0?remote.pet():-1;boolean cape=p==m.player?PlusAccess.active()&&s.portraitCape:remote!=null&&remote.cape();if(!showWings&&pet<0&&!cape)continue;var pos=p.getLerpedPos(t);
  var root=new Matrix4f().translation((float)(pos.x-cam.x),(float)(pos.y-cam.y),(float)(pos.z-cam.z));
  if(cape){float motion=(float)Math.min(1,p.getVelocity().horizontalLength()*5);var back=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.23f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.22f).rotateX(.10f+motion*.65f+(float)Math.sin((p.age+t)*.12)*.04f);faces.add(new Instance(CAPE,back));}
  if(pet>=0){var shoulder=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.20f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(.51f,0,0).scale(.40f);ShoulderPets.append(faces,shoulder,pet,p,t);}
- if(showCrown){
-  var head=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())+.02f,0).rotateY((float)Math.toRadians(-p.getHeadYaw())).rotateX((float)Math.toRadians(p.getPitch(t)));
-  faces.add(new Instance(HEADS.get(p==m.player?Math.floorMod(s.headStyle,HolidayCosmetics.HEAD_COUNT):remote.headStyle()),head));
- }
  if(showWings){
   var body=new Matrix4f(root).translate(0,p.getEyeHeight(p.getPose())-.38f,0).rotateY((float)Math.toRadians(-p.bodyYaw)).translate(0,0,-.17f);
   float flap=(float)Math.sin((p.age+t)*.12)*.10f;int style=p==m.player?Math.floorMod(s.wingStyle,5):remote.wingStyle();
@@ -65,7 +66,8 @@ final class CosmeticWorldRenderer {
   .withVertexFormat(VertexFormats.POSITION_COLOR,VertexFormat.DrawMode.QUADS)
   .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(true)
   .withCull(false).withoutBlend().build();
- private static final RenderLayer SOLID=RenderLayer.of("icevisuals_cosmetics_opaque",RenderSetup.builder(OPAQUE).build());
+ static List<Face> head(int style){return HEADS.get(Math.floorMod(style,HEADS.size()));}
+ static final RenderLayer SOLID=RenderLayer.of("icevisuals_cosmetics_opaque",RenderSetup.builder(OPAQUE).build());
  static void quad(List<Face> out,Matrix4f m,int color,float[]... p){float[] a=new float[12];int j=0;for(float[] q:p){var v=m.transformPosition(new Vector3f(q[0],q[1],q[2]));a[j++]=v.x;a[j++]=v.y;a[j++]=v.z;}out.add(new Face(a,color));}
  private static void mirror(List<Face> source,List<Face> target){
   for(var face:source){

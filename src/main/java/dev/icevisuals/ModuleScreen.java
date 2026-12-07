@@ -139,9 +139,14 @@ final class ModuleScreen extends Screen {
   IceUi.label(c,textRenderer,"T — управление в игре",px,musicY+91,w-24,IceUi.MUTED);
  }
  if(selected==37){IceUi.label(c,textRenderer,"Прогноз вертикального падения",x+12,y+120,w-24,IceUi.TEXT);IceUi.label(c,textRenderer,"Учёт HP, эффектов и зачарований",x+12,y+134,w-24,IceUi.MUTED);}
+ if(selected==31){
+  IceUi.label(c,textRenderer,s.communityEnabled?CommunityClient.status():"Community выключен",x+12,y+120,w-24,IceUi.accent());
+  IceUi.label(c,textRenderer,"Community должен быть включён у обоих",x+12,y+135,w-24,IceUi.MUTED);
+  if(btn(c,"Обновить соединение",x+12,y+152,Math.min(180,w-24),mx,my,click))CommunityClient.retry();
+ }
  if(selected==43){
   IceUi.label(c,textRenderer,"F9 — начало / остановка записи",x+12,y+120,w-24,IceUi.TEXT);
-  IceUi.label(c,textRenderer,"AVI • до 720p • 20 FPS • без звука",x+12,y+135,w-24,IceUi.MUTED);
+  IceUi.label(c,textRenderer,"AVI • до 720p • авто FPS • без звука",x+12,y+135,w-24,IceUi.MUTED);
   IceUi.label(c,textRenderer,GameRecorder.status(),x+12,y+150,w-24,IceUi.accent());
   if(btn(c,"Открыть папку записей",x+12,y+168,Math.min(190,w-24),mx,my,click))GameRecorder.openFolder();
   if(btn(c,"К модулям",x+12,y+h-25,100,mx,my,click))selected=-1;return;
