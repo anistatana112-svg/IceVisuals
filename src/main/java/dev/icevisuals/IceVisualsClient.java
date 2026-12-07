@@ -57,6 +57,7 @@ public final class IceVisualsClient implements ClientModInitializer {
             handleMenuKey(client);
             OptimizationProfile.tick(client,settings);
             NearHud.tick(client,settings);
+            SkinSync.tick(client);
             CommunityClient.tick(client,settings);
             ShoulderPets.tick(client);
             KeybindHud.tick(client,settings);

@@ -9,7 +9,7 @@ import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 import net.minecraft.client.MinecraftClient;
 public final class CommunityClient {
- public record Cosmetic(boolean crown,boolean wings,boolean guest,int badge,int pet,int headStyle,int wingStyle,boolean cape){}
+ public record Cosmetic(boolean crown,boolean wings,boolean guest,int badge,int pet,int headStyle,int wingStyle,boolean cape,String skinHash){}
  private static final String BASE=Endpoints.get("community");
  private static final HttpClient HTTP=HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(8)).build();
  private static volatile Map<UUID,Cosmetic> players=Map.of();
@@ -41,8 +41,8 @@ public final class CommunityClient {
   return JsonParser.parseString(r.body()).getAsJsonObject();
  }
  private static void accept(JsonObject response,String address,long epoch){var result=new HashMap<UUID,Cosmetic>();
-   for(var item:response.getAsJsonArray("players")){try{var p=item.getAsJsonObject();String u=p.get("uuid").getAsString().replace("-","").toLowerCase(Locale.ROOT);if(!u.matches("[a-f0-9]{32}"))continue;UUID id=UUID.fromString(u.replaceFirst("(.{8})(.{4})(.{4})(.{4})(.{12})","$1-$2-$3-$4-$5"));result.put(id,new Cosmetic(p.get("crown").getAsInt()!=0,p.get("wings").getAsInt()!=0,p.has("guest")&&p.get("guest").getAsInt()!=0,bounded(p,"plus_badge",2,-1),bounded(p,"shoulder_pet",3,-1),bounded(p,"head_style",HolidayCosmetics.HEAD_COUNT-1,0),bounded(p,"wing_style",4,0),bounded(p,"cape",1,0)==1));}catch(RuntimeException ignored){}}
-   if(epoch==connectionEpoch&&address.equals(scope)&&IceVisualsClient.settings.communityEnabled){synchronized(lastSeen){long now=System.currentTimeMillis();var merged=new HashMap<UUID,Cosmetic>(players);for(var e:result.entrySet()){merged.put(e.getKey(),e.getValue());lastSeen.put(e.getKey(),now);}merged.keySet().removeIf(id->now-lastSeen.getOrDefault(id,0L)>45000);lastSeen.keySet().retainAll(merged.keySet());players=Map.copyOf(merged);validUntil=now+120000;}}}
+   for(var item:response.getAsJsonArray("players")){try{var p=item.getAsJsonObject();String u=p.get("uuid").getAsString().replace("-","").toLowerCase(Locale.ROOT);if(!u.matches("[a-f0-9]{32}"))continue;UUID id=UUID.fromString(u.replaceFirst("(.{8})(.{4})(.{4})(.{4})(.{12})","$1-$2-$3-$4-$5"));result.put(id,new Cosmetic(p.get("crown").getAsInt()!=0,p.get("wings").getAsInt()!=0,p.has("guest")&&p.get("guest").getAsInt()!=0,bounded(p,"plus_badge",2,-1),bounded(p,"shoulder_pet",3,-1),bounded(p,"head_style",HolidayCosmetics.HEAD_COUNT-1,0),bounded(p,"wing_style",4,0),bounded(p,"cape",1,0)==1,p.has("skin_hash")?p.get("skin_hash").getAsString():""));}catch(RuntimeException ignored){}}
+   if(epoch==connectionEpoch&&address.equals(scope)&&IceVisualsClient.settings.communityEnabled){synchronized(lastSeen){long now=System.currentTimeMillis();var merged=new HashMap<UUID,Cosmetic>(players);for(var e:result.entrySet()){merged.put(e.getKey(),e.getValue());lastSeen.put(e.getKey(),now);}merged.keySet().removeIf(id->now-lastSeen.getOrDefault(id,0L)>45000);lastSeen.keySet().retainAll(merged.keySet());players=Map.copyOf(merged);validUntil=now+120000;}SkinSync.download(result);}}
  private static void report(MinecraftClient m,UUID self,String mode){
   var own=cosmetic(self);int count=Math.max(0,players.size()-(own==null?0:1));
   notice(m,mode+" • игроков: "+count+(PlusAccess.active()?(own!=null&&own.badge()>=0?" • Plus OK":" • Plus не подтверждён"):""));
@@ -73,6 +73,7 @@ public final class CommunityClient {
     challenge.addProperty("username",session.getUsername());
     var auth=request("/auth/verify",challenge,"");if(!auth.get("uuid").getAsString().equalsIgnoreCase(gameUuid.toString().replace("-","")))throw new IllegalStateException("Minecraft UUID mismatch");token=auth.get("token").getAsString();tokenUuid=gameUuid;expires=auth.get("expires").getAsLong();
    }
+   SkinSync.upload(gameUuid,token);
    var body=new JsonObject();body.addProperty("server",HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(groupAddress.getBytes(StandardCharsets.UTF_8))));body.add("visible",visible);body.addProperty("plusProof",PlusAccess.proof());PlusAccess.communityAuth(body);body.addProperty("badge",Math.floorMod(s.plusBadge,3));body.addProperty("crown",crown);body.addProperty("wings",wings);body.addProperty("pet",pet);body.addProperty("headStyle",headStyle);body.addProperty("wingStyle",wingStyle);body.addProperty("cape",cape);
    if(epoch!=connectionEpoch)return;var response=request("/presence",body,token);accept(response,groupAddress,epoch);if(epoch==connectionEpoch)report(m,gameUuid,"Online");
   }catch(Exception e){if(e.getMessage()!=null&&e.getMessage().contains("HTTP 401")){token="";expires=0;}notice(m,"Ошибка Community: "+(e instanceof IllegalStateException?e.getMessage():e.getClass().getSimpleName()+": "+java.util.Objects.toString(e.getMessage(),"нет подробностей")));org.slf4j.LoggerFactory.getLogger("IceVisuals").debug("Community sync failed",e);next=System.currentTimeMillis()+15000;}finally{busy=false;}});

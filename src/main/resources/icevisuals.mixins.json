@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "TabMixin",
+    "LauncherSkinMixin",
     "ChatMixin",
     "ScoreMixin",
     "PauseMixin",
