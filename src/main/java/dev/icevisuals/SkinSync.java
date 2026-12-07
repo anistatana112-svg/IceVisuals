@@ -82,7 +82,8 @@ public final class SkinSync {
   }
  }
  public static SkinTextures override(UUID uuid,SkinTextures vanilla){
-  var m=MinecraftClient.getInstance();Identifier id=null;
+  if(uuid==null||vanilla==null)return vanilla;
+  var m=MinecraftClient.getInstance();if(m==null)return vanilla;Identifier id=null;
   if(m.player!=null&&uuid.equals(m.player.getUuid())&&localTexture!=null)id=localTexture;
   else {var c=CommunityClient.cosmetic(uuid);var e=textures.get(uuid);if(c!=null&&e!=null&&e.hash.equals(c.skinHash()))id=e.id;}
   if(id==null)return vanilla;

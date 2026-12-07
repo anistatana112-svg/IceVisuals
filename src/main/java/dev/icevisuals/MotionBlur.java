@@ -42,7 +42,7 @@ public final class MotionBlur {
     private static boolean enabled(MinecraftClient mc) {
         var s = IceVisualsClient.settings;
         return s != null && IceVisualsClient.modulesEnabled() && s.motionBlur && FrameBudget.allowMotionBlur()
-            && s.motionBlurStrength > 0 && mc.world != null && mc.player != null && mc.currentScreen == null;
+            && !GameRecorder.recording() && s.motionBlurStrength > 0 && mc.world != null && mc.player != null && mc.currentScreen == null;
     }
 
     public static void beforeFrame() {
@@ -110,11 +110,16 @@ public final class MotionBlur {
         }
     }
 
+    private static void release(Runnable cleanup){if(cleanup!=null)try{cleanup.run();}catch(RuntimeException e){LoggerFactory.getLogger("IceVisuals").warn("Motion blur resource cleanup failed",e);}}
+
     public static void close() {
-        if (history != null) { history.delete(); history=null; }
-        if (output != null) { output.delete(); output=null; }
-        if (vertices != null) { vertices.close(); vertices=null; }
-        if (uniform != null) { uniform.close(); uniform=null; }
+        var oldHistory=history;history=null;var oldOutput=output;output=null;
+        var oldVertices=vertices;vertices=null;var oldUniform=uniform;uniform=null;
+        // A failing graphics backend must not prevent release of other buffers or crash on shutdown.
+        release(oldHistory==null?null:oldHistory::delete);
+        release(oldOutput==null?null:oldOutput::delete);
+        release(oldVertices==null?null:oldVertices::close);
+        release(oldUniform==null?null:oldUniform::close);
         world=null; perspective=null; lastFrame=0;
     }
 }

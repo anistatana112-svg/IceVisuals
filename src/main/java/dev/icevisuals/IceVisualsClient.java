@@ -30,7 +30,7 @@ public final class IceVisualsClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         savedSettings = IceSettings.load();
         settings = IceSettings.locked(savedSettings);
-        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.2.8: browser authentication required");
+        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.2.11: browser authentication required");
         PlusAccess.init();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(m->PlusAccess.shutdownPlaytime());
         CosmeticWorldRenderer.init();
@@ -148,9 +148,10 @@ public final class IceVisualsClient implements ClientModInitializer {
             HudLayout.end(ctx);
         }
 
-        if (settings.updateNotifications && updates.state() == UpdateChecker.State.NEW_VERSION) {
+        var release=updates.release();
+        if (settings.updateNotifications && updates.state() == UpdateChecker.State.NEW_VERSION && release!=null) {
             String line1 = "Вышло обновление! Пора обновиться.";
-            String line2 = "IceVisuals " + updates.release().version() + "  —  /icevisuals update";
+            String line2 = "IceVisuals " + release.version() + "  —  /icevisuals update";
             int w = Math.max(mc.textRenderer.getWidth(line1), mc.textRenderer.getWidth(line2)) + 20;
             int x = sw - w - 9, y = settings.watermark ? 44 : 8;
             IceUi.hud(ctx,x,y,w,34);

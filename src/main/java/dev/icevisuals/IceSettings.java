@@ -26,11 +26,11 @@ public final class IceSettings {
  public int plusTheme=0,plusBadge=0;
  public boolean cosmeticCrown=false,cosmeticWings=false,portraitCape=false; public int wingStyle=0,headStyle=0,shoulderPet=-1;
  public boolean smallOffhand=false,noFire=false; public float offhandScale=.65f,mainHandScale=.85f,swordScale=.60f;
- public int swordSideAngle=0;
+ public int swordSideAngle=0,swordPitch=0,swordYaw=0;
  public java.util.Map<String,Float> scales=new java.util.HashMap<>();
  public boolean killEffect=false,totemEffect=false; public int totemStyle=0,killStyle=0;
  public boolean inventoryHud=false,inventoryHotbar=false;
- public boolean recordingEnabled=true;
+ public boolean recordingEnabled=true; public int recordingMode=0;
     public boolean optimization=false; public int optimizationDistance=8;
     public boolean adaptiveFps=true;
  public boolean crosshairEditor=false,memoryManager=false,maceHelper=false,damagerHelper=false; public int crosshairSize=5,crosshairGap=3,crosshairColor=0xFF9CE8FF;
@@ -48,7 +48,7 @@ public final class IceSettings {
     static IceSettings normalize(IceSettings saved) { if(saved.shoulderPet < -1 || saved.shoulderPet > 3)saved.shoulderPet=-1; if(saved.binds==null)saved.binds=new java.util.HashMap<>(); if(saved.positions==null)saved.positions=new java.util.HashMap<>(); if(saved.scales==null)saved.scales=new java.util.HashMap<>(); if(saved.binds.containsKey("Small Offhand")){saved.binds.putIfAbsent("Small Hand",saved.binds.remove("Small Offhand"));} saved.binds.entrySet().removeIf(e->e.getKey()==null||e.getValue()==null||e.getValue()<32||e.getValue()>348); saved.handStyle=Math.floorMod(saved.handStyle,3); saved.trailDensity=Math.max(1,Math.min(4,saved.trailDensity)); saved.particleLife=Math.max(50,Math.min(3000,saved.particleLife)); saved.particleSize=Math.max(1,Math.min(12,saved.particleSize)); saved.offhandScale=Float.isFinite(saved.offhandScale)?Math.max(.40f,Math.min(1f,saved.offhandScale)):.65f;
  saved.mainHandScale=Float.isFinite(saved.mainHandScale)?Math.max(.40f,Math.min(1f,saved.mainHandScale)):.85f;
  saved.swordScale=Float.isFinite(saved.swordScale)?Math.max(.40f,Math.min(1f,saved.swordScale)):.60f;
- if(saved.swordSideAngle!=0&&saved.swordSideAngle!=20&&saved.swordSideAngle!=35&&saved.swordSideAngle!=50)saved.swordSideAngle=0;
+ saved.swordSideAngle=Math.clamp(saved.swordSideAngle,-180,180);saved.swordPitch=Math.clamp(saved.swordPitch,-180,180);saved.swordYaw=Math.clamp(saved.swordYaw,-180,180);saved.recordingMode=Math.clamp(saved.recordingMode,0,2);
  if(saved.soundVolumes==null||saved.soundVolumes.length!=6)saved.soundVolumes=new int[]{65,80,75,75,75,75};
  for(int i=0;i<6;i++)saved.soundVolumes[i]=Math.max(0,Math.min(100,saved.soundVolumes[i]));
  saved.glowRange=Math.max(16,Math.min(128,saved.glowRange));

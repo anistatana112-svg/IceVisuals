@@ -108,7 +108,7 @@ final class ModuleScreen extends Screen {
   if(btn(c,"Основная рука: "+Math.round(s.mainHandScale*100)+"%",x+12,y+116,bw,mx,my,click)){s.mainHandScale=nextHandScale(s.mainHandScale);s.save();}
   if(btn(c,"Вторая рука: "+Math.round(s.offhandScale*100)+"%",x+12,y+138,bw,mx,my,click)){s.offhandScale=nextHandScale(s.offhandScale);s.save();}
   if(btn(c,"Меч: "+Math.round(s.swordScale*100)+"%",x+12,y+160,bw,mx,my,click)){s.swordScale=nextHandScale(s.swordScale);s.save();}
-  if(btn(c,"Меч сбоку: "+(s.swordSideAngle==0?"выкл":s.swordSideAngle+"°"),x+12,y+182,bw,mx,my,click)){s.swordSideAngle=switch(s.swordSideAngle){case 0->20;case 20->35;case 35->50;default->0;};s.save();}
+  if(btn(c,"Положение меча XYZ →",x+12,y+182,bw,mx,my,click)){client.setScreen(new SwordPoseScreen(this));return;}
   IceUi.label(c,textRenderer,"Тотем и карта — без масштабирования",x+12,y+208,w-24,IceUi.MUTED);
  }
  if(selected==38&&btn(c,"Звуки и громкость",x+12,y+116,Math.min(180,w-24),mx,my,click)){client.setScreen(new SoundScreen(this));return;}
@@ -155,9 +155,10 @@ final class ModuleScreen extends Screen {
  }
  if(selected==43){
   IceUi.label(c,textRenderer,"F9 — начало / остановка записи",x+12,y+120,w-24,IceUi.TEXT);
-  IceUi.label(c,textRenderer,"AVI • до 720p • авто FPS • без звука",x+12,y+135,w-24,IceUi.MUTED);
+  IceUi.label(c,textRenderer,"AVI • адаптивный захват • без звука",x+12,y+135,w-24,IceUi.MUTED);
   IceUi.label(c,textRenderer,GameRecorder.status(),x+12,y+150,w-24,IceUi.accent());
-  if(btn(c,"Открыть папку записей",x+12,y+168,Math.min(190,w-24),mx,my,click))GameRecorder.openFolder();
+  if(btn(c,"Режим: "+new String[]{"Авто","PvP / слабый ПК","Макс. FPS"}[s.recordingMode],x+12,y+166,Math.min(190,w-24),mx,my,click)){s.recordingMode=(s.recordingMode+1)%3;s.save();}
+  if(btn(c,"Открыть папку записей",x+12,y+190,Math.min(190,w-24),mx,my,click))GameRecorder.openFolder();
   if(btn(c,"К модулям",x+12,y+h-25,100,mx,my,click))selected=-1;return;
  }
  if(btn(c,binding?"Нажмите клавишу":"Клавиша: "+KeybindHud.name(s.binds.get(N[selected])),x+12,y+h-50,Math.min(180,w-85),mx,my,click)){binding=true;held.clear();for(int k=32;k<=GLFW.GLFW_KEY_LAST;k++)if(GLFW.glfwGetKey(client.getWindow().getHandle(),k)==GLFW.GLFW_PRESS)held.add(k);}if(btn(c,"Сброс",x+Math.min(198,w-73),y+h-50,65,mx,my,click)){s.binds.remove(N[selected]);s.save();binding=false;}if(btn(c,"К модулям",x+12,y+h-25,100,mx,my,click))selected=-1;return;}

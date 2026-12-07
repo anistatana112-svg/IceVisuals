@@ -1,0 +1,32 @@
+name: Remove requested launcher releases
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup-launcher-releases.yml']
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete only six explicitly identified launcher releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: anistatana112-svg/IceVisuals
+        run: |
+          set -euo pipefail
+          for pair in 472198544:launcher-v2.0.4 472189640:launcher-v2.0.3 472181174:launcher-v2.0.2 472173001:launcher-v2.0.1 472165280:launcher-v2.0.0 472143735:launcher-v1.0.0; do
+            id="${pair%%:*}"
+            expected="${pair#*:}"
+            current="$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq ".[] | select(.id == $id) | .tag_name")"
+            if [[ "$current" == "$expected" ]]; then
+              gh api -X DELETE "repos/$GH_REPO/releases/$id"
+              echo "Deleted $expected (git tag preserved)"
+            elif [[ -n "$current" ]]; then
+              echo "Unexpected release tag, refusing: $current" >&2
+              exit 1
+            fi
+          done
+          gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[] | .tag_name' > /tmp/tags
+          ! grep -E '^launcher-v(2\.0\.[0-4]|1\.0\.0)$' /tmp/tags
+          grep -Fx 'free-v1.2.10' /tmp/tags
