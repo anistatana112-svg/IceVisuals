@@ -29,7 +29,7 @@ final class HighFpsRecorder {
     void service(Framebuffer fb,long now,boolean stop){
         if(finished)return;
         if(stop&&!closing){closing=true;stopAt=now;}
-        int priorPending=gpu.pending();gpu.drain(writer);
+        int priorPending=gpu.pending();gpu.drain(writer,closing);
         if(lastProgress==0||gpu.pending()<priorPending||writer.frames()!=observedFrames){lastProgress=now;observedFrames=writer.frames();}
         if(!closing&&gpu.pending()>0&&now-lastProgress>3_000_000_000L)throw new IllegalStateException("GPU readback stalled");
         if(!writer.failure().isEmpty()){closeNow();return;}
@@ -43,6 +43,6 @@ final class HighFpsRecorder {
             }
         }
     }
-    void closeNow(){if(finished)return;finished=true;try{gpu.close();}finally{writer.finish();}}
+    void closeNow(){if(finished)return;finished=true;try{gpu.close();}catch(RuntimeException ex){org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Unable to dispose GPU capture",ex);}finally{writer.finish();}}
     void await(long millis){writer.await(millis);}
 }

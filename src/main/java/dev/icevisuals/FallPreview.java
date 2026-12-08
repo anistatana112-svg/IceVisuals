@@ -70,10 +70,10 @@ final class FallPreview {
     static void render(DrawContext c,MinecraftClient m,IceSettings s){
         if(!s.fallPreview || height.isEmpty())return;
         int x=HudLayout.x("FallSense",(m.getWindow().getScaledWidth()-WIDTH)/2),y=HudLayout.y("FallSense",m.getWindow().getScaledHeight()/2+28);
-        HudLayout.begin(c,"FallSense",x,y);
+        HudLayout.begin(c,"FallSense",x,y);try{
         IceUi.hud(c,x,y,WIDTH,HEIGHT);
         c.drawText(m.textRenderer,height,x+8,y+6,IceUi.TEXT,false);
         c.drawText(m.textRenderer,result,x+8,y+20,color,false);
-        HudLayout.end(c);
+        }finally{HudLayout.end(c);}
     }
 }

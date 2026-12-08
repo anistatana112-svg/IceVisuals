@@ -55,12 +55,14 @@ final class GpuFrameCapture implements AutoCloseable {
         }
     }
     /** Never waits on GPU. If the encoder queue is full, the already completed frame is dropped. */
-    void drain(ParallelVideoWriter writer){
+    void drain(ParallelVideoWriter writer){drain(writer,false);}
+    void drain(ParallelVideoWriter writer,boolean preservePending){
         while(count>0){
             int slot=head;int state=glClientWaitSync(fences[slot],GL_SYNC_FLUSH_COMMANDS_BIT,0L);
             if(state==GL_TIMEOUT_EXPIRED)return;
             if(state==GL_WAIT_FAILED)throw new IllegalStateException("GPU fence failed");
             int[] pixels=writer.acquire();
+            if(pixels==null&&preservePending)return;
             if(pixels!=null){
                 int oldPack=glGetInteger(GL_PIXEL_PACK_BUFFER_BINDING);boolean transferred=false;
                 try{

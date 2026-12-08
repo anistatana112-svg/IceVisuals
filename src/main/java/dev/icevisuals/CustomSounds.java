@@ -42,7 +42,7 @@ public final class CustomSounds {
             var p=new Properties();for(int i=0;i<KEYS.length;i++)p.setProperty(KEYS[i],DEFAULT[i]);
             if(Files.exists(config))try(var in=Files.newBufferedReader(config)){p.load(in);}
             for(int i=0;i<KEYS.length;i++){var set=new LinkedHashSet<>(Arrays.asList(p.getProperty(KEYS[i],"").split(",")));set.remove("");set.remove(id);if(i==index)set.add(id);p.setProperty(KEYS[i],String.join(",",set));}
-            try(var out=Files.newOutputStream(config)){p.store(out,"Minecraft sound event IDs");}
+            var buffer=new StringWriter();p.store(buffer,"Minecraft sound event IDs");ConfigFiles.write(config,buffer.toString());
             configStamp=-1;
         }catch(Exception ex){LoggerFactory.getLogger("IceVisuals").warn("Cannot save sound binding",ex);}finally{next=0;reload();}});
     }
@@ -148,27 +148,26 @@ public final class CustomSounds {
         if(audio==null||c==null)return false;
         if(volume<=0)return true;
         if(activeSounds.incrementAndGet()>4){activeSounds.decrementAndGet();return false;}
-        float gain=Math.max(0,Math.min(1,volume));
+        float gain=Math.max(0,Math.min(1,volume));PcmStream stream=new PcmStream(audio);
         try{
             c.createSource(SoundEngine.RunMode.STREAMING).whenComplete((manager,error)->{
-                if(error!=null||manager==null){activeSounds.decrementAndGet();fallback(original,error);return;}
+                if(error!=null||manager==null){stream.close();fallback(original,error);return;}
                 try{manager.run(source->{
                     try{
                         source.setRelative(true);source.disableAttenuation();source.setVolume(gain);source.setPitch(1);source.setLooping(false);
-                        source.setStream(new PcmStream(audio));source.play();
-                    }catch(Exception e){fallback(original,e);source.stop();}
-                    finally{activeSounds.decrementAndGet();}
-                });}catch(RuntimeException e){activeSounds.decrementAndGet();fallback(original,e);}
+                        source.setStream(stream);source.play();
+                    }catch(Exception e){stream.close();fallback(original,e);source.stop();}
+                });}catch(RuntimeException e){stream.close();fallback(original,e);}
             });return true;
-        }catch(RuntimeException e){activeSounds.decrementAndGet();return false;}
+        }catch(RuntimeException e){stream.close();return false;}
     }
     private static void fallback(SoundInstance sound,Throwable error){
         if(error!=null)LoggerFactory.getLogger("IceVisuals").warn("Custom sound playback failed; restoring original",error);
         if(sound==null)return;
-        var m=MinecraftClient.getInstance();m.execute(()->{if(m.world==null)return;bypass.set(true);try{m.getSoundManager().play(sound);}finally{bypass.remove();}});
+        var m=MinecraftClient.getInstance();var world=m.world;m.execute(()->{if(m.world==null||m.world!=world)return;bypass.set(true);try{m.getSoundManager().play(sound);}finally{bypass.remove();}});
     }
     private static final class PcmStream implements AudioStream {
-        private final Audio a;private int position;
+        private final Audio a;private int position;private final java.util.concurrent.atomic.AtomicBoolean released=new java.util.concurrent.atomic.AtomicBoolean();
         PcmStream(Audio audio){a=audio;}
         @Override public AudioFormat getFormat(){return a.format;}
         @Override public ByteBuffer read(int size){
@@ -176,6 +175,6 @@ public final class CustomSounds {
             var out=ByteBuffer.allocateDirect(Math.max(0,remaining));
             if(remaining>0){out.put(a.data,position,remaining);position+=remaining;}return out.flip();
         }
-        @Override public void close(){position=a.data.length;}
+        @Override public void close(){position=a.data.length;if(released.compareAndSet(false,true))activeSounds.decrementAndGet();}
     }
 }

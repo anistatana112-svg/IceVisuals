@@ -25,12 +25,20 @@ public final class IceVisualsClient implements ClientModInitializer {
     private boolean rightShiftDown;
     private static IceSettings savedSettings;
     private static boolean modulesUnlocked;
+    private static final java.util.Map<String,Long> errorLogAt=new java.util.HashMap<>();
+    private static void safeModule(String name,Runnable action){
+        try{action.run();}catch(RuntimeException e){
+            long now=System.nanoTime();Long last=errorLogAt.get(name);
+            if(last==null||now-last>=30_000_000_000L){errorLogAt.put(name,now);
+                org.slf4j.LoggerFactory.getLogger("IceVisuals").warn("Module {} failed; other modules remain available",name,e);}
+        }
+    }
     public static boolean modulesEnabled(){return modulesUnlocked&&PlusAccess.linked();}
 
     @Override public void onInitializeClient() {
         savedSettings = IceSettings.load();
         settings = IceSettings.locked(savedSettings);
-        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.2.13: browser authentication required");
+        org.slf4j.LoggerFactory.getLogger("IceVisuals").info("IceVisuals 1.2.14: browser authentication required");
         PlusAccess.init();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(m->PlusAccess.shutdownPlaytime());
         CosmeticWorldRenderer.init();
@@ -55,20 +63,20 @@ public final class IceVisualsClient implements ClientModInitializer {
             PlusAccess.tick(client.player!=null&&client.world!=null);
             syncModuleAccess(client);
             handleMenuKey(client);
-            OptimizationProfile.tick(client,settings);
-            NearHud.tick(client,settings);
-            SkinSync.tick(client);
-            CommunityClient.tick(client,settings);
-            ShoulderPets.tick(client);
-            KeybindHud.tick(client,settings);
-            GameRecorder.tick(client,settings);
-            TrailEffect.tick(client,settings);
-            CombatEffects.tick(client,settings);
-            BurstEffects.tick(client,settings);
-            FallPreview.tick(client,settings);
-            WorldParticles.tick(client,settings);
-            CustomSounds.tick(settings);
-            DiscordPresence.tick(settings,client.player!=null);
+            safeModule("OptimizationProfile tick",()->OptimizationProfile.tick(client,settings));
+            safeModule("NearHud tick",()->NearHud.tick(client,settings));
+            safeModule("SkinSync tick",()->SkinSync.tick(client));
+            safeModule("CommunityClient tick",()->CommunityClient.tick(client,settings));
+            safeModule("ShoulderPets tick",()->ShoulderPets.tick(client));
+            safeModule("KeybindHud tick",()->KeybindHud.tick(client,settings));
+            safeModule("GameRecorder tick",()->GameRecorder.tick(client,settings));
+            safeModule("TrailEffect tick",()->TrailEffect.tick(client,settings));
+            safeModule("CombatEffects tick",()->CombatEffects.tick(client,settings));
+            safeModule("BurstEffects tick",()->BurstEffects.tick(client,settings));
+            safeModule("FallPreview tick",()->FallPreview.tick(client,settings));
+            safeModule("WorldParticles tick",()->WorldParticles.tick(client,settings));
+            safeModule("CustomSounds tick",()->CustomSounds.tick(settings));
+            safeModule("DiscordPresence tick",()->DiscordPresence.tick(settings,client.player!=null));
 
         });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
@@ -87,7 +95,7 @@ public final class IceVisualsClient implements ClientModInitializer {
             settings=IceSettings.locked(savedSettings);
             modulesUnlocked=false;
             // Undo changes to vanilla settings and clear pending visual effects.
-            OptimizationProfile.tick(client,settings);
+            safeModule("OptimizationProfile tick",()->OptimizationProfile.tick(client,settings));
         }
         org.slf4j.LoggerFactory.getLogger("IceVisuals").info("Modules {}",allowed?"unlocked":"locked; Community/RPC preferences preserved");
     }
@@ -117,15 +125,15 @@ public final class IceVisualsClient implements ClientModInitializer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!modulesEnabled() || mc.player == null || mc.options.hudHidden) return;
         int sw = mc.getWindow().getScaledWidth();
-        GameRecorder.render(ctx,mc);
-        ExtraVisuals.render(ctx, mc, settings);
-        CombatEffects.render(ctx,mc,settings);
-        InventoryHud.render(ctx,mc,settings);
-        UtilityModules.render(ctx,mc,settings);
-        NewVisuals.render(ctx,mc,settings);
-        FallPreview.render(ctx,mc,settings);
-        NearHud.render(ctx,mc,settings);
-        KeybindHud.render(ctx,mc,settings);
+        safeModule("GameRecorder HUD",()->GameRecorder.render(ctx,mc));
+        safeModule("ExtraVisuals HUD",()->ExtraVisuals.render(ctx, mc, settings));
+        safeModule("CombatEffects HUD",()->CombatEffects.render(ctx,mc,settings));
+        safeModule("InventoryHud HUD",()->InventoryHud.render(ctx,mc,settings));
+        safeModule("UtilityModules HUD",()->UtilityModules.render(ctx,mc,settings));
+        safeModule("NewVisuals HUD",()->NewVisuals.render(ctx,mc,settings));
+        safeModule("FallPreview HUD",()->FallPreview.render(ctx,mc,settings));
+        safeModule("NearHud HUD",()->NearHud.render(ctx,mc,settings));
+        safeModule("KeybindHud HUD",()->KeybindHud.render(ctx,mc,settings));
         if (settings.watermark) {
             String clock = LocalTime.now().format(CLOCK);
             int fps = mc.getCurrentFps();
@@ -138,14 +146,14 @@ public final class IceVisualsClient implements ClientModInitializer {
             String stats = clock + "  |  " + fps + " FPS  |  " + ping + " ms";
             int width = 28 + mc.textRenderer.getWidth(label) + 10 + mc.textRenderer.getWidth(stats) + 14;
             int x = HudLayout.x("Watermark",(sw-width)/2), y = HudLayout.y("Watermark",7);
-            HudLayout.begin(ctx,"Watermark",x,y);
+            HudLayout.begin(ctx,"Watermark",x,y);try{
             IceUi.hud(ctx,x,y,width,26);
             ctx.drawTexture(RenderPipelines.GUI_TEXTURED,PlusAccess.active()?Identifier.of("icevisuals","textures/gui/plus.png"):LOGO,x+4,y+4,0f,0f,18,18,48,48,48,48);
             ctx.drawText(mc.textRenderer, label, x + 25, y + 9, IceUi.accent(), false);
             int sx = x + 25 + mc.textRenderer.getWidth(label) + 10;
             ctx.fill(sx - 5, y + 7, sx - 4, y + 19, 0xFF52718C);
             ctx.drawText(mc.textRenderer, stats, sx, y + 9, IceUi.TEXT, false);
-            HudLayout.end(ctx);
+            }finally{HudLayout.end(ctx);}
         }
 
         var release=updates.release();

@@ -35,23 +35,27 @@ public final class SkinSync {
   long now=System.currentTimeMillis();if(now<nextRead)return;nextRead=now+1000;
   try{
    String pixels=null;
-   if(Files.isRegularFile(FILE,LinkOption.NOFOLLOW_LINKS)){long length=Files.size(FILE);if(length==0)pixels="";else if(length==16384){byte[] bytes=Files.readAllBytes(FILE);if(bytes.length==16384)pixels=Base64.getEncoder().encodeToString(bytes);}}
-   if(!Objects.equals(seenPixels,pixels)){seenPixels=pixels;localPixels=pixels;if(localTexture!=null){m.getTextureManager().destroyTexture(localTexture);localTexture=null;}
-    if(pixels!=null&&!pixels.isEmpty())localTexture=texture(m,"local",Base64.getDecoder().decode(pixels));
+   if(Files.isRegularFile(FILE,LinkOption.NOFOLLOW_LINKS)){long length=Files.size(FILE);if(length==0)pixels="";else if(length==16384){byte[] bytes=Files.readAllBytes(FILE);if(bytes.length==16384)pixels=Base64.getEncoder().encodeToString(bytes);else throw new java.io.IOException("Incomplete skin");}else throw new java.io.IOException("Incomplete skin");}
+   if(!Objects.equals(seenPixels,pixels)){
+    Identifier next=pixels!=null&&!pixels.isEmpty()?texture(m,"local/"+hash(pixels),Base64.getDecoder().decode(pixels)):null;
+    Identifier old=localTexture;localTexture=next;seenPixels=pixels;localPixels=pixels;
+    if(old!=null&&!old.equals(next))destroy(m,old);
     CommunityClient.retry();
    }
   }catch(Exception ignored){}
-  for(var e:textures.entrySet()){var c=CommunityClient.cosmetic(e.getKey());if(c==null||!e.getValue().hash.equals(c.skinHash())){if(textures.remove(e.getKey(),e.getValue()))m.getTextureManager().destroyTexture(e.getValue().id);}}
+  for(var e:textures.entrySet()){var c=CommunityClient.cosmetic(e.getKey());if(c==null||!e.getValue().hash.equals(c.skinHash())){if(textures.remove(e.getKey(),e.getValue()))destroy(m,e.getValue().id);}}
  }
+ private static void destroy(MinecraftClient m,Identifier id){try{m.getTextureManager().destroyTexture(id);}catch(RuntimeException ignored){}}
  private static Identifier texture(MinecraftClient m,String name,byte[] pixels){
   if(pixels.length!=16384)throw new IllegalArgumentException("skin size");
-  var image=new NativeImage(64,64,false);
+  var image=new NativeImage(64,64,false);boolean registered=false;try{
   for(int y=0;y<64;y++)for(int x=0;x<64;x++){
    int p=(y*64+x)*4,b=pixels[p]&255,g=pixels[p+1]&255,r=pixels[p+2]&255,a=pixels[p+3]&255;
    if(y<16&&x<32||y>=16&&y<32||y>=48&&x>=16&&x<48)a=255;
    image.setColorArgb(x,y,(a<<24)|(r<<16)|(g<<8)|b);
   }
-  var id=Identifier.of("icevisuals","community_skin/"+name);m.getTextureManager().registerTexture(id,new NativeImageBackedTexture(()->"IceVisuals skin",image));return id;
+  var id=Identifier.of("icevisuals","community_skin/"+name);m.getTextureManager().registerTexture(id,new NativeImageBackedTexture(()->"IceVisuals skin",image));registered=true;return id;
+  }finally{if(!registered)image.close();}
  }
  static void upload(UUID uuid,String token){
   String pixels=localPixels;if(pixels==null||uuid.equals(uploadedUuid)&&Objects.equals(pixels,uploadedPixels))return;
@@ -75,8 +79,8 @@ public final class SkinSync {
     byte[] bytes=Base64.getDecoder().decode(pixels);if(bytes.length!=16384)continue;
     var m=MinecraftClient.getInstance();m.execute(()->{
       var c=CommunityClient.cosmetic(id);if(c==null||!hash.equals(c.skinHash())||textures.size()>=96&&!textures.containsKey(id))return;
-      try{Entry old=textures.get(id);if(old!=null){if(old.hash.equals(hash))return;m.getTextureManager().destroyTexture(old.id);}
-      textures.put(id,new Entry(hash,texture(m,id.toString(),bytes)));}catch(Exception ignored){}
+      try{Entry old=textures.get(id);if(old!=null&&old.hash.equals(hash))return;
+      var next=texture(m,id.toString()+"/"+hash,bytes);textures.put(id,new Entry(hash,next));if(old!=null&&!old.id.equals(next))destroy(m,old.id);}catch(Exception ignored){}
     });
    }catch(Exception ignored){}
   }

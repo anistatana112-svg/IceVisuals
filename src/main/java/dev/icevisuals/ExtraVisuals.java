@@ -16,7 +16,7 @@ final class ExtraVisuals {
  static void render(DrawContext c,MinecraftClient m,IceSettings s){
   if(m.player==null||m.world==null)return;
   int w=m.getWindow().getScaledWidth(),h=m.getWindow().getScaledHeight();var p=m.player;int ice=IceUi.accent();
-  if(s.snow){long t=System.currentTimeMillis();for(int i=0;i<FrameBudget.particles(28);i++){int x=Math.floorMod(i*137+(int)(t/180),Math.max(1,w));int y=Math.floorMod(i*83+(int)(t/45),Math.max(1,h));c.fill(x,y,x+1+(i%2),y+1+(i%2),0x889CE8FF);}}
+  if(s.snow||(s.weather&&s.weatherMode==0)){long t=System.currentTimeMillis();for(int i=0;i<FrameBudget.particles(28);i++){int x=Math.floorMod(i*137+(int)(t/180),Math.max(1,w));int y=Math.floorMod(i*83+(int)(t/45),Math.max(1,h));c.fill(x,y,x+1+(i%2),y+1+(i%2),0x889CE8FF);}}
   if(s.armor){
    int x=HudLayout.x("Armor",8),y=HudLayout.y("Armor",h/2-65);
    HudLayout.begin(c,"Armor",x,y);
@@ -54,8 +54,8 @@ final class ExtraVisuals {
      var st=inv.getStack(i);if(st.isEmpty()||!cd.isCoolingDown(st)||!SEEN_COOLDOWNS.add(cd.getGroup(st)))continue;
      int yy=y+row++*24;float f=cd.getCooldownProgress(st,0f);
      IceUi.hud(c,x,yy,107,21);c.drawItem(st,x+4,yy+2);
-     IceUi.label(c,m.textRenderer,st.getName().getString(),x+24,yy+4,54,IceUi.TEXT);
-     String value=Math.round(f*100)+"%";c.drawText(m.textRenderer,value,x+101-m.textRenderer.getWidth(value),yy+4,ice,false);
+     String value=Math.round(f*100)+"%";
+     IceUi.label(c,m.textRenderer,st.getName().getString(),x+24,yy+4,Math.max(1,73-m.textRenderer.getWidth(value)),IceUi.TEXT);c.drawText(m.textRenderer,value,x+101-m.textRenderer.getWidth(value),yy+4,ice,false);
      IceUi.bar(c,x+24,yy+15,77,f,ice);
     }
    }finally{HudLayout.end(c);}

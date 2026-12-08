@@ -53,12 +53,17 @@ jobs:
           mkdir -p build/artwork-tests
           javac -d build/artwork-tests src/main/java/dev/icevisuals/ArtworkCache.java src/main/java/dev/icevisuals/ArtworkMatch.java tests/ArtworkCacheTest.java
           java -cp build/artwork-tests dev.icevisuals.ArtworkCacheTest
+      - name: Module safety regression tests
+        run: |
+          mkdir -p /tmp/ice-module-test
+          javac -d /tmp/ice-module-test src/main/java/dev/icevisuals/KeyPolicy.java src/main/java/dev/icevisuals/ConfigFiles.java tests/ModuleSafetyTest.java
+          java -cp /tmp/ice-module-test dev.icevisuals.ModuleSafetyTest
       - name: Build and protect Fabric mod
         run: gradle --no-daemon build protectRelease
       - name: Verify protected release contents
         run: |
           set -euo pipefail
-          file=build/protected/IceVisuals-Free-1.2.13.jar
+          file=build/protected/IceVisuals-Free-1.2.14.jar
           jar tf "$file" > /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/IceVisualsClient.class' /tmp/icevisuals-protected.txt
           grep -Fx 'dev/icevisuals/mixin/TabMixin.class' /tmp/icevisuals-protected.txt
@@ -84,8 +89,8 @@ jobs:
           sha256sum "$file"
       - uses: actions/upload-artifact@v4
         with:
-          name: IceVisuals-Free-1.2.13-Fabric-1.21.11
-          path: build/protected/IceVisuals-Free-1.2.13.jar
+          name: IceVisuals-Free-1.2.14-Fabric-1.21.11
+          path: build/protected/IceVisuals-Free-1.2.14.jar
           if-no-files-found: error
       - name: Smoke test deployed Community
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -96,17 +101,17 @@ jobs:
             sleep 8
           done
           node tools/community/smoke.mjs
-      - name: Publish protected Free v1.2.13
+      - name: Publish protected Free v1.2.14
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=free-v1.2.13
-          file=build/protected/IceVisuals-Free-1.2.13.jar
-          notes="Откат Max FPS: новый GPU-захват через четыре асинхронных PBO, масштабирование на GPU до 540p, параллельное кодирование, ограниченная очередь и запись реальных кадров без дублирования. Убрано ограничение 80 мс в режиме Max FPS. Фактическая частота зависит от видеокарты и CPU. Minecraft 1.21.11 / Fabric / Java 21."
+          tag=free-v1.2.14
+          file=build/protected/IceVisuals-Free-1.2.14.jar
+          notes="Исправления стабильности модулей: безопасные горячие клавиши и конфиги, восстановление HUD-матриц и изоляция ошибок, зимний Custom Weather, масштаб Memory Manager, Cooldown HUD, сброс Near и Trajectories, повтор загрузки скинов, ограничение одновременных Custom Sounds, сохранение последних кадров GPU-записи и пропорций совместимого захвата. Minecraft 1.21.11 / Fabric / Java 21."
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" "$file" --target "${GITHUB_SHA}" --title "IceVisuals Free v1.2.13" --notes "$notes" --latest
+            gh release create "$tag" "$file" --target "${GITHUB_SHA}" --title "IceVisuals Free v1.2.14" --notes "$notes" --latest
           else
             previous=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$tag" --jq .object.sha)
             if [ "$previous" != "${GITHUB_SHA}" ]; then

@@ -45,7 +45,7 @@ public final class IceSettings {
     public String nickname="IcePlayer";
     public boolean updateNotifications = true;
 
-    static IceSettings normalize(IceSettings saved) { if(saved.shoulderPet < -1 || saved.shoulderPet > 3)saved.shoulderPet=-1; if(saved.binds==null)saved.binds=new java.util.HashMap<>(); if(saved.positions==null)saved.positions=new java.util.HashMap<>(); if(saved.scales==null)saved.scales=new java.util.HashMap<>(); if(saved.binds.containsKey("Small Offhand")){saved.binds.putIfAbsent("Small Hand",saved.binds.remove("Small Offhand"));} saved.binds.entrySet().removeIf(e->e.getKey()==null||e.getValue()==null||e.getValue()<32||e.getValue()>348); saved.handStyle=Math.floorMod(saved.handStyle,3); saved.trailDensity=Math.max(1,Math.min(4,saved.trailDensity)); saved.particleLife=Math.max(50,Math.min(3000,saved.particleLife)); saved.particleSize=Math.max(1,Math.min(12,saved.particleSize)); saved.offhandScale=Float.isFinite(saved.offhandScale)?Math.max(.40f,Math.min(1f,saved.offhandScale)):.65f;
+    static IceSettings normalize(IceSettings saved) { if(saved.shoulderPet < -1 || saved.shoulderPet > 3)saved.shoulderPet=-1; if(saved.binds==null)saved.binds=new java.util.HashMap<>(); if(saved.positions==null)saved.positions=new java.util.HashMap<>(); if(saved.scales==null)saved.scales=new java.util.HashMap<>(); if(saved.binds.containsKey("Small Offhand")){saved.binds.putIfAbsent("Small Hand",saved.binds.remove("Small Offhand"));} saved.binds.keySet().retainAll(java.util.Arrays.asList(ModuleScreen.N));KeyPolicy.normalize(saved.binds); saved.handStyle=Math.floorMod(saved.handStyle,3); saved.trailDensity=Math.max(1,Math.min(4,saved.trailDensity)); saved.particleLife=Math.max(50,Math.min(3000,saved.particleLife)); saved.particleSize=Math.max(1,Math.min(12,saved.particleSize)); saved.offhandScale=Float.isFinite(saved.offhandScale)?Math.max(.40f,Math.min(1f,saved.offhandScale)):.65f;
  saved.mainHandScale=Float.isFinite(saved.mainHandScale)?Math.max(.40f,Math.min(1f,saved.mainHandScale)):.85f;
  saved.swordScale=Float.isFinite(saved.swordScale)?Math.max(.40f,Math.min(1f,saved.swordScale)):.60f;
  saved.swordSideAngle=Math.clamp(saved.swordSideAngle,-180,180);saved.swordPitch=Math.clamp(saved.swordPitch,-180,180);saved.swordYaw=Math.clamp(saved.swordYaw,-180,180);saved.recordingMode=Math.clamp(saved.recordingMode,0,2);
@@ -53,11 +53,23 @@ public final class IceSettings {
  for(int i=0;i<6;i++)saved.soundVolumes[i]=Math.max(0,Math.min(100,saved.soundVolumes[i]));
  saved.glowRange=Math.max(16,Math.min(128,saved.glowRange));
  saved.worldParticleCount=Math.max(16,Math.min(128,saved.worldParticleCount));saved.worldParticleStyle=Math.floorMod(saved.worldParticleStyle,4);
- saved.nearRows=Math.max(3,Math.min(12,saved.nearRows));saved.nearRange=Math.max(16,Math.min(256,saved.nearRange)); saved.motionBlurStrength=Math.max(0,Math.min(100,saved.motionBlurStrength)); if(saved.nickname==null)saved.nickname="IcePlayer"; return saved; }
+ saved.nearRows=Math.max(3,Math.min(12,saved.nearRows));saved.nearRange=Math.max(16,Math.min(256,saved.nearRange)); saved.motionBlurStrength=Math.max(0,Math.min(100,saved.motionBlurStrength)); if(saved.nickname==null)saved.nickname="IcePlayer";
+ saved.targetFps=Math.clamp(saved.targetFps,30,144);saved.optimizationDistance=Math.clamp(saved.optimizationDistance,2,32);
+ saved.crosshairSize=Math.clamp(saved.crosshairSize,1,12);saved.crosshairGap=Math.clamp(saved.crosshairGap,0,9);
+ saved.weatherMode=Math.clamp(saved.weatherMode,0,1);saved.killStyle=Math.floorMod(saved.killStyle,2);
+ saved.plusTheme=Math.floorMod(saved.plusTheme,3);saved.plusBadge=Math.floorMod(saved.plusBadge,3);
+ saved.wingStyle=Math.floorMod(saved.wingStyle,5);saved.headStyle=Math.floorMod(saved.headStyle,HolidayCosmetics.HEAD_COUNT);
+ saved.hudScale=Float.isFinite(saved.hudScale)?Math.clamp(saved.hudScale,.35f,2f):1f;
+ saved.positions.entrySet().removeIf(e->e.getKey()==null||e.getValue()==null||e.getValue().length<2||Math.abs((long)e.getValue()[0])>16384||Math.abs((long)e.getValue()[1])>16384);
+ saved.scales.entrySet().removeIf(e->e.getKey()==null||e.getValue()==null||!Float.isFinite(e.getValue()));
+ if(saved.discordApplicationId==null)saved.discordApplicationId="";
+ if(saved.discordImageKey==null)saved.discordImageKey="icevisuals";
+ return saved; }
     public static IceSettings load() {
         try {
             Files.createDirectories(FILE.getParent());
             if (Files.exists(FILE)) {
+                if(Files.size(FILE)>1_048_576L)throw new java.io.IOException("Config too large");
                 IceSettings saved = JSON.fromJson(Files.readString(FILE), IceSettings.class);
                 if (saved != null) return normalize(saved);
             }
@@ -65,7 +77,7 @@ public final class IceSettings {
             LoggerFactory.getLogger("IceVisuals").warn("Unable to read config", e);
         }
         IceSettings settings = new IceSettings();
-        try { Files.createDirectories(FILE.getParent()); Files.writeString(FILE, JSON.toJson(settings)); }
+        try { Files.createDirectories(FILE.getParent()); if(!Files.exists(FILE))ConfigFiles.write(FILE, JSON.toJson(settings)); }
         catch(Exception e){LoggerFactory.getLogger("IceVisuals").warn("Unable to create config",e);}
         return settings;
     }
@@ -91,7 +103,7 @@ public final class IceSettings {
         if(lockedRuntime || !PlusAccess.linked()) return;
         try {
             Files.createDirectories(FILE.getParent());
-            Files.writeString(FILE, JSON.toJson(this));
+            ConfigFiles.write(FILE, JSON.toJson(this));
         } catch (Exception e) {
             LoggerFactory.getLogger("IceVisuals").warn("Unable to save config", e);
         }

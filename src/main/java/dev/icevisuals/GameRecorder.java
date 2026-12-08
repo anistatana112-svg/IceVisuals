@@ -145,7 +145,7 @@ public final class GameRecorder {
         synchronized(s){
             // A stop request does not discard an already submitted GPU frame.
             if(current!=s||!s.gate.accept(ticket)){image.close();return;}
-            if(s.width==0){s.width=Math.max(2,(Math.min(image.getWidth(),1280)&~1));s.height=Math.max(2,(Math.min(image.getHeight(),720)&~1));}
+            if(s.width==0){double scale=Math.min(1,Math.min(1280.0/image.getWidth(),720.0/image.getHeight()));s.width=Math.max(2,((int)(image.getWidth()*scale))&~1);s.height=Math.max(2,((int)(image.getHeight()*scale))&~1); }
             try{WORK.execute(()->write(s,image,stamp));}
             catch(RejectedExecutionException e){image.close();done(s);}
         }

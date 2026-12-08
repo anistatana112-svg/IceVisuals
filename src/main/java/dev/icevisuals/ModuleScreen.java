@@ -36,6 +36,7 @@ final class ModuleScreen extends Screen {
  private int panelH(){return Math.min(280,height-12);}
  private int cols(){return panelW()>=380?2:1;}
  private int rows(){return Math.max(1,(panelH()-65)/34);}
+ @Override public boolean shouldCloseOnEsc(){return !binding;}
  @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
   if(showUpdate){updateOffset=Math.max(0,updateOffset-(int)Math.signum(vertical));return true;}
   if(selected<0)offset=Math.max(0,Math.min(Math.max(0,(ids().length+cols()-1)/cols()-rows()),offset-(int)Math.signum(vertical)));
@@ -55,7 +56,7 @@ final class ModuleScreen extends Screen {
   int navHeight=Math.max(9,Math.min(18,(h-68)/10));
   for(int i=0;i<GROUPS.length;i++){
    if(IceUi.button(c,textRenderer,GROUPS[i],x+9,y+34+i*navHeight,side-12,navHeight-2,mx,my,click,!showUpdate&&category==i)){
-    category=i;offset=0;selected=-1;showUpdate=false;
+    category=i;offset=0;selected=-1;binding=false;showUpdate=false;
    }
   }
   String[] extra={"Редактор HUD","Конфиги","Косметика","Обновления"};
@@ -65,7 +66,7 @@ final class ModuleScreen extends Screen {
      case 0->{client.setScreen(new LayoutScreen(this));return;}
      case 1->{client.setScreen(new ConfigScreen(this));return;}
      case 2->{client.setScreen(PlusAccess.active()?new CosmeticsScreen(this):new PlusScreen(this));return;}
-     case 3->{showUpdate=true;selected=-1;updateOffset=0;}
+     case 3->{showUpdate=true;selected=-1;binding=false;updateOffset=0;}
     }
    }
   }
@@ -83,7 +84,7 @@ final class ModuleScreen extends Screen {
   // Keep the existing settings coordinates relative to the more compact header.
   y-=34;h+=34;
  if(showUpdate){var u=IceVisualsClient.updates;var release=u.release();String status=switch(u.state()){case CURRENT->"Установлена актуальная версия";case NEW_VERSION->"Вышло обновление!";case CHECKING->"Проверка…";case ERROR->u.errorMessage();case NO_RELEASES->"Нет опубликованных релизов";default->"Нажмите Проверить";};MenuInk.draw(c,textRenderer,status,x+12,y+76,IceUi.accent(),false);if(release!=null){MenuInk.draw(c,textRenderer,"Версия: "+release.version(),x+12,y+90,IceUi.TEXT,false);String clean=release.changes().replace("\r","").replace("**","").replace("##","").replace("#","").replace("`","");var lines=new java.util.ArrayList<String>();for(String line:clean.split("\n",-1)){while(textRenderer.getWidth(line)>w-30){String part=textRenderer.trimToWidth(line,w-30);if(part.isEmpty())break;lines.add(part);line=line.substring(part.length());}lines.add(line);}int count=Math.max(1,(h-139)/12);updateOffset=Math.min(updateOffset,Math.max(0,lines.size()-count));for(int i=0;i<count&&i+updateOffset<lines.size();i++)MenuInk.draw(c,textRenderer,lines.get(i+updateOffset),x+12,y+105+i*12,IceUi.TEXT,false);}if(btn(c,"Проверить",x+12,y+h-26,85,mx,my,click))u.check();if(btn(c,"GitHub Releases",x+103,y+h-26,110,mx,my,click))net.minecraft.util.Util.getOperatingSystem().open(java.net.URI.create(UpdateChecker.RELEASES_URL));return;}
- var s=IceVisualsClient.settings;if(selected>=0){if(binding){for(int k=32;k<=GLFW.GLFW_KEY_LAST;k++){if(k==GLFW.GLFW_KEY_RIGHT_SHIFT||k==GLFW.GLFW_KEY_F9)continue;boolean down=GLFW.glfwGetKey(client.getWindow().getHandle(),k)==GLFW.GLFW_PRESS;if(down&&!held.contains(k)){if(k==GLFW.GLFW_KEY_ESCAPE||k==GLFW.GLFW_KEY_BACKSPACE)s.binds.remove(N[selected]);else{final int key=k;s.binds.entrySet().removeIf(e->e.getValue()==key);s.binds.put(N[selected],k);}s.save();binding=false;break;}if(down)held.add(k);else held.remove(k);}}MenuInk.draw(c,textRenderer,N[selected],x+12,y+75,IceUi.accent(),false);if(btn(c,on(selected)?"Выключить":"Включить",x+12,y+90,105,mx,my,click))toggle(selected);
+ var s=IceVisualsClient.settings;if(selected>=0){if(binding){for(int k:KeyPolicy.KEYS){if(k==GLFW.GLFW_KEY_RIGHT_SHIFT||k==GLFW.GLFW_KEY_F9)continue;boolean down=GLFW.glfwGetKey(client.getWindow().getHandle(),k)==GLFW.GLFW_PRESS;if(down&&!held.contains(k)){if(k==GLFW.GLFW_KEY_ESCAPE||k==GLFW.GLFW_KEY_BACKSPACE)s.binds.remove(N[selected]);else{final int key=k;s.binds.entrySet().removeIf(e->e.getValue()==key);s.binds.put(N[selected],k);}s.save();binding=false;break;}if(down)held.add(k);else held.remove(k);}}MenuInk.draw(c,textRenderer,N[selected],x+12,y+75,IceUi.accent(),false);if(btn(c,on(selected)?"Выключить":"Включить",x+12,y+90,105,mx,my,click))toggle(selected);
  if(selected==36){
   int sx=x+12,sy=y+132,sw=Math.min(180,w-32);
   if(click&&hit(mx,my,sx,sy-6,sw,18))blurDragging=true;
@@ -159,9 +160,9 @@ final class ModuleScreen extends Screen {
   IceUi.label(c,textRenderer,GameRecorder.status(),x+12,y+150,w-24,IceUi.accent());
   if(btn(c,"Режим: "+new String[]{"Авто","PvP / слабый ПК","Макс. FPS"}[s.recordingMode],x+12,y+166,Math.min(190,w-24),mx,my,click)){s.recordingMode=(s.recordingMode+1)%3;s.save();}
   if(btn(c,"Открыть папку записей",x+12,y+190,Math.min(190,w-24),mx,my,click))GameRecorder.openFolder();
-  if(btn(c,"К модулям",x+12,y+h-25,100,mx,my,click))selected=-1;return;
+  if(btn(c,"К модулям",x+12,y+h-25,100,mx,my,click)){selected=-1;binding=false;}return;
  }
- if(btn(c,binding?"Нажмите клавишу":"Клавиша: "+KeybindHud.name(s.binds.get(N[selected])),x+12,y+h-50,Math.min(180,w-85),mx,my,click)){binding=true;held.clear();for(int k=32;k<=GLFW.GLFW_KEY_LAST;k++)if(GLFW.glfwGetKey(client.getWindow().getHandle(),k)==GLFW.GLFW_PRESS)held.add(k);}if(btn(c,"Сброс",x+Math.min(198,w-73),y+h-50,65,mx,my,click)){s.binds.remove(N[selected]);s.save();binding=false;}if(btn(c,"К модулям",x+12,y+h-25,100,mx,my,click))selected=-1;return;}
+ if(btn(c,binding?"Нажмите клавишу":"Клавиша: "+KeybindHud.name(s.binds.get(N[selected])),x+12,y+h-50,Math.min(180,w-85),mx,my,click)){binding=true;held.clear();for(int k:KeyPolicy.KEYS)if(GLFW.glfwGetKey(client.getWindow().getHandle(),k)==GLFW.GLFW_PRESS)held.add(k);}if(btn(c,"Сброс",x+Math.min(198,w-73),y+h-50,65,mx,my,click)){s.binds.remove(N[selected]);s.save();binding=false;}if(btn(c,"К модулям",x+12,y+h-25,100,mx,my,click)){selected=-1;binding=false;}return;}
  int[] list=ids();int cols=cols(),rows=rows(),total=(list.length+cols-1)/cols,max=Math.max(0,total-rows),top=y+72,track=rows*34;
  int thumb=Math.max(12,track*rows/Math.max(rows,total));
  offset=Math.min(offset,max);
